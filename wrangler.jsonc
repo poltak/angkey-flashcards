@@ -1,0 +1,14 @@
+{
+  "name": "angkey-flashcards",
+  "main": "worker.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "assets": { "directory": "./public" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "angkey-flashcards",
+      "database_id": "bdbc0bbb-4704-47df-9a52-8fb5a8ce5376",
+    },
+  ],
+}
