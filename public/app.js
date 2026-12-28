@@ -202,10 +202,9 @@ $('#lookup').onclick = (e) => {
   const word = encodeURIComponent(form.elements.term.value.trim())
   e.currentTarget.href = `https://en.wiktionary.org/wiki/${word}#${languages[section].name}`
 }
-$('#remove').onclick = () => {
-  if (confirm('Delete this word and its review history?'))
-    save({ action: 'delete', id: editing.id, version: editing.version })
-}
+const remove = ({ term, id, version }) =>
+  confirm(`Delete ${term} and its review history?`) && save({ action: 'delete', id, version })
+$('#remove').onclick = () => remove(editing)
 async function save(data) {
   if (busy) return
   busy = true
@@ -274,10 +273,26 @@ function list() {
     matches
       .map(
         (c) =>
-          `<button class="entry"><span><span lang="${c.language}">${escape(c.term)}</span><small>${escape([c.pinyin, c.meaning].filter(Boolean).join(' · '))}</small></span><small>${c.hidden ? 'Hidden' : !c.memory.due ? 'New' : c.memory.due <= Date.now() ? 'Due' : when(c.memory.due)}</small></button>`,
+          `<div class="entry"><button class="word"><span><span lang="${c.language}">${escape(c.term)}</span><small>${escape([c.pinyin, c.meaning].filter(Boolean).join(' · '))}</small></span><small>${c.hidden ? 'Hidden' : !c.memory.due ? 'New' : c.memory.due <= Date.now() ? 'Due' : when(c.memory.due)}</small></button><button class="hide">${c.hidden ? 'Unhide' : 'Hide'}</button><button class="delete">Delete</button></div>`,
       )
       .join('') || '<p>No words found.</p>'
-  document.querySelectorAll('.entry').forEach((el, i) => (el.onclick = () => edit(matches[i])))
+  document.querySelectorAll('.entry').forEach((el, i) => {
+    const card = matches[i]
+    const [word, hide, del] = el.children
+    word.onclick = () => edit(card)
+    hide.ariaLabel = `${hide.textContent} ${card.term}`
+    del.ariaLabel = `Delete ${card.term}`
+    hide.onclick = () =>
+      manage('.hide', i, () => save({ ...card, hidden: Number(!card.hidden), action: 'edit' }))
+    del.onclick = () => manage('.delete', i, () => remove(card))
+  })
+}
+// Saving rebuilds the list, so put keyboard focus back on the same row.
+async function manage(button, row, change) {
+  if (busy) return notice('Still saving the last change. Try again in a moment.')
+  await change()
+  const buttons = document.querySelectorAll('.entry ' + button)
+  if (document.activeElement === document.body) buttons[Math.min(row, buttons.length - 1)]?.focus()
 }
 for (const [code, { name }] of Object.entries(languages)) {
   const button = document.createElement('button')
@@ -309,8 +324,10 @@ function render() {
   const footer = `<div class="foot">${key ? (offline ? 'Offline · Reconnect to save changes' : 'Private deck · Cloudflare') : 'Practice deck · Saved on this device'}<button id="setup">${key ? 'Settings' : 'Connect'}</button></div>`
   if (library) {
     const query = $('#search')?.value || ''
+    const searching = document.activeElement?.id === 'search'
     main.innerHTML = `<div class="row"><h1>Library</h1><small>${words.length} words</small></div><input id="search" aria-label="Search words" placeholder="Search ${languages[section].name} words"><div id="entries"></div>${footer}`
     $('#search').value = query
+    if (searching) $('#search').focus()
     $('#search').oninput = list
     list()
   } else {

@@ -26,7 +26,7 @@ The app follows the light or dark appearance of the device.
 
 The scheduler uses [FSRS-6](https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm#fsrs-6) with default parameters and a [90% recall target](https://docs.ankiweb.net/deck-options.html#desired-retention). Again schedules a retry in one minute. Hard during learning schedules six minutes. Longer intervals run from the review time in whole days. Each word keeps its own difficulty, stability, last review and due time. The app has no daily limit, interval fuzz or personalized parameter fitting.
 
-To pause a word, open it and select **Hide from reviews**. The card stays in the library and keeps its schedule. Clear the checkbox to bring it back.
+To pause a word, select **Hide** beside it in the library. The card stays in the library and keeps its schedule. Select **Unhide** to bring it back. **Delete** removes the word and its review history after a confirmation. Both options are also in the word's editor.
 
 ## Local setup
 
