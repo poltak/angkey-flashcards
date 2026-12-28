@@ -57,7 +57,7 @@ let library = false,
   offline = false,
   timer,
   lastSpoken
-const options = ['direction', 'examples', 'audio']
+const options = ['direction', 'examples', 'audio', 'ratings']
 for (const name of options) {
   const el = $('#' + name)
   el.value = localStorage[name] || el.value
@@ -295,12 +295,24 @@ function showCard(card) {
     return
   }
   const now = Date.now()
+  const choices =
+    $('#ratings').value === 'two'
+      ? [
+          ['Fail', 1],
+          ['Pass', 3],
+        ]
+      : [
+          ['Again', 1],
+          ['Hard', 2],
+          ['Good', 3],
+          ['Easy', 4],
+        ]
   $('#controls').innerHTML =
     '<div class="ratings">' +
-    ['Again', 'Hard', 'Good', 'Easy']
-      .map((label, i) => {
-        const minutes = (schedule({ memory: card.memory, grade: i + 1, now }).due - now) / 60000
-        return `<button>${label}<small>${minutes < 1440 ? minutes + ' min' : minutes / 1440 + ' d'}</small></button>`
+    choices
+      .map(([label, grade]) => {
+        const minutes = (schedule({ memory: card.memory, grade, now }).due - now) / 60000
+        return `<button data-grade="${grade}">${label}<small>${minutes < 1440 ? minutes + ' min' : minutes / 1440 + ' d'}</small></button>`
       })
       .join('') +
     '</div>'
@@ -309,7 +321,7 @@ function showCard(card) {
     .forEach(
       (el, i) =>
         (el.onclick = () =>
-          save({ action: 'review', id: card.id, version: card.version, grade: i + 1 })),
+          save({ action: 'review', id: card.id, version: card.version, grade: choices[i][1] })),
     )
 }
 for (const page of ['study', 'library'])

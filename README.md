@@ -10,6 +10,8 @@ Add a word, meaning and language. The example and its translation are optional. 
 
 Press Space to reveal the answer. Use 1 for Again, 2 for Hard, 3 for Good or 4 for Easy. Choose Again if you forgot the word. Hard means you recalled it with effort.
 
+For two buttons, open **Settings → Review buttons** and select **Fail, Pass**. Press 1 for Fail (Again) or 2 for Pass (Good). The setting stays on this device and keeps your existing review schedule.
+
 The scheduler uses [FSRS-6](https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm#fsrs-6) with default parameters and a [90% recall target](https://docs.ankiweb.net/deck-options.html#desired-retention). Again schedules a retry in one minute. Hard during learning schedules six minutes. Longer intervals run from the review time in whole days. Each word keeps its own difficulty, stability, last review and due time. The app has no daily limit, interval fuzz or personalized parameter fitting.
 
 ## Local setup

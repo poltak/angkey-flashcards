@@ -240,7 +240,8 @@ kbd {
 }
 .ratings {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 10px;
 }
 .ratings button {
@@ -249,15 +250,15 @@ kbd {
   background: #f6dfd6;
   color: #913a29;
 }
-.ratings button:nth-child(2) {
+.ratings button[data-grade='2'] {
   background: #f8ebc8;
   color: #78531a;
 }
-.ratings button:nth-child(3) {
+.ratings button[data-grade='3'] {
   background: #d9eddf;
   color: #165644;
 }
-.ratings button:nth-child(4) {
+.ratings button[data-grade='4'] {
   background: #dce9f4;
   color: #30557e;
 }
