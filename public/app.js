@@ -376,7 +376,8 @@ function showCard(card) {
     $('#ratings').value === 'two'
       ? [
           ['Fail', 1],
-          ['Pass', 3],
+          ['Pass', 3, 2],
+          ['Easy', 4, 4, 'hidden'], // Keyboard only.
         ]
       : [
           ['Again', 1],
@@ -387,9 +388,9 @@ function showCard(card) {
   $('#controls').innerHTML =
     '<div class="ratings">' +
     choices
-      .map(([label, grade], i) => {
+      .map(([label, grade, key = grade, hidden = '']) => {
         const minutes = (schedule({ memory: card.memory, grade, now }).due - now) / 60000
-        return `<button data-grade="${grade}"><span>${label} <kbd>${i + 1}</kbd></span><small>${minutes < 1440 ? minutes + ' min' : minutes / 1440 + ' d'}</small></button>`
+        return `<button data-grade="${grade}" data-key="${key}" ${hidden}><span>${label} <kbd>${key}</kbd></span><small>${minutes < 1440 ? minutes + ' min' : minutes / 1440 + ' d'}</small></button>`
       })
       .join('') +
     '</div>'
@@ -422,8 +423,7 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault()
     $('#show').click()
   }
-  if (/^[1-4]$/.test(e.key))
-    document.querySelectorAll('.ratings button')[Number(e.key) - 1]?.click()
+  if (/^[1-4]$/.test(e.key)) $(`.ratings [data-key="${e.key}"]`)?.click()
 })
 render()
 refresh()

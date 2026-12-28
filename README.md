@@ -20,7 +20,7 @@ Set **Settings → Show first** to English to recall the word from its meaning. 
 
 Press Space to reveal the answer. Use 1 for Again, 2 for Hard, 3 for Good or 4 for Easy. Choose Again if you forgot the word. Hard means you recalled it with effort.
 
-For two buttons, open **Settings → Review buttons** and select **Fail, Pass**. Press 1 for Fail (Again) or 2 for Pass (Good). The setting stays on this device and keeps your existing review schedule.
+For two buttons, open **Settings → Review buttons** and select **Fail, Pass**. Press 1 for Fail (Again) or 2 for Pass (Good). Press 4 for Easy, which has no button in this mode. The setting stays on this device and keeps your existing review schedule.
 
 The app follows the light or dark appearance of the device.
 
