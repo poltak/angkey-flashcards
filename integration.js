@@ -14,7 +14,14 @@ assert.equal((await api('/mcp', DECK_KEY, {})).status, 401)
 const rpc = async (method, params) =>
   (await (await api('/mcp', AGENT_KEY, { jsonrpc: '2.0', id: 1, method, params })).json()).result
 assert.ok((await rpc('initialize', {})).capabilities.tools)
-assert.equal((await rpc('tools/list')).tools[0].name, 'add_word')
+assert.deepEqual(
+  (await rpc('tools/list')).tools.map((tool) => tool.name),
+  ['add_word', 'list_words', 'update_word', 'delete_word', 'review_word'],
+)
+const call = async (name, args) => {
+  const { content, isError } = await rpc('tools/call', { name, arguments: args })
+  return isError ? { error: content[0].text } : JSON.parse(content[0].text)
+}
 const term = crypto.randomUUID()
 const params = {
   name: 'add_word',
@@ -48,6 +55,33 @@ try {
   assert.equal((await api('/api', DECK_KEY, review)).status, 200)
   assert.equal((await api('/api', DECK_KEY, review)).status, 409)
   assert.ok((await find()).memory.due > Date.now())
+  const search = (filter) => call('list_words', { query: term, ...filter })
+  const listed = await search({ language: 'zh', status: 'scheduled' })
+  assert.equal(listed.total, 1)
+  assert.equal(listed.words[0].id, card.id)
+  assert.equal((await search({ language: 'vi' })).total, 0)
+  assert.equal((await search({ offset: 1 })).words.length, 0)
+  assert.ok((await search({ limit: 0 })).error)
+  const { memory } = await find()
+  const hidden = await call('update_word', { id: card.id, meaning: 'hi', hidden: true })
+  assert.deepEqual([hidden.status, hidden.meaning, hidden.pinyin], ['hidden', 'hi', 'nǐ hǎo'])
+  assert.deepEqual((await find()).memory, memory)
+  assert.equal((await search({ status: 'hidden' })).total, 1)
+  assert.equal(
+    (await call('update_word', { id: card.id, hidden: false, version: 0, memory: '{}' })).status,
+    'scheduled',
+  )
+  assert.deepEqual((await find()).memory, memory)
+  assert.match((await call('update_word', { id: card.id, pinyin: '' })).error, /Pinyin/)
+  assert.match((await call('review_word', { id: card.id, grade: 5 })).error, /rating/)
+  const again = await call('review_word', { id: card.id, grade: 1 })
+  assert.ok(Date.parse(again.due) < Date.now() + 120000)
+  assert.match((await call('delete_word', { id: 'missing' })).error, /No card/)
+  assert.match(
+    (await rpc('tools/call', { name: 'delete_word', arguments: { id: card.id } })).content[0].text,
+    /deleted/,
+  )
+  assert.equal(await find(), undefined)
 } finally {
   const card = await find()
   if (card)

@@ -346,6 +346,17 @@ hr {
 p {
   margin: 8px 0;
 }
+#hiding {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#hide {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--green);
+}
 #lookup {
   color: var(--green);
   font-size: 14px;

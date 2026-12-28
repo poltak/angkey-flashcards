@@ -178,6 +178,8 @@ function edit(card) {
     })
     .join('')
   $('#remove').hidden = !card
+  $('#hiding').hidden = !card
+  $('#hide').checked = !!card?.hidden
   if (card) for (const field in fields) form.elements[field].value = card[field] ?? ''
   editor.showModal()
 }
@@ -186,7 +188,11 @@ form.onsubmit = (e) => {
   e.preventDefault()
   let data
   try {
-    data = clean({ ...Object.fromEntries(new FormData(form)), language: section })
+    data = clean({
+      ...Object.fromEntries(new FormData(form)),
+      language: section,
+      hidden: $('#hide').checked,
+    })
   } catch (e) {
     return notice(e.message)
   }
@@ -250,7 +256,7 @@ async function save(data) {
 const inSection = (code = section) => cards.filter((c) => c.language === code)
 const due = (code) =>
   inSection(code)
-    .filter((c) => !c.memory.due || c.memory.due <= Date.now())
+    .filter((c) => !c.hidden && (!c.memory.due || c.memory.due <= Date.now()))
     .sort((a, b) => (a.memory.due ?? Infinity) - (b.memory.due ?? Infinity))
 const when = (time) =>
   new Date(time).toLocaleString(undefined, {
@@ -268,7 +274,7 @@ function list() {
     matches
       .map(
         (c) =>
-          `<button class="entry"><span><span lang="${c.language}">${escape(c.term)}</span><small>${escape([c.pinyin, c.meaning].filter(Boolean).join(' · '))}</small></span><small>${!c.memory.due ? 'New' : c.memory.due <= Date.now() ? 'Due' : when(c.memory.due)}</small></button>`,
+          `<button class="entry"><span><span lang="${c.language}">${escape(c.term)}</span><small>${escape([c.pinyin, c.meaning].filter(Boolean).join(' · '))}</small></span><small>${c.hidden ? 'Hidden' : !c.memory.due ? 'New' : c.memory.due <= Date.now() ? 'Due' : when(c.memory.due)}</small></button>`,
       )
       .join('') || '<p>No words found.</p>'
   document.querySelectorAll('.entry').forEach((el, i) => (el.onclick = () => edit(matches[i])))
@@ -311,14 +317,15 @@ function render() {
     const queue = due(),
       card = queue[0],
       today = new Date().setHours(0, 0, 0, 0)
-    const done = words.filter((c) => c.memory.last >= today && c.memory.due > Date.now()).length
+    const active = words.filter((c) => !c.hidden)
+    const done = active.filter((c) => c.memory.last >= today && c.memory.due > Date.now()).length
     const total = done + queue.length
     main.innerHTML = `<div class="row"><h1>Today's review</h1><span class="count">${done} of ${total} done</span></div><div class="progress"><div style="width:${total ? (100 * done) / total : 0}%"></div></div><section class="card"></section><div id="controls"></div>${footer}`
     if (card) showCard(card)
     else {
-      const next = words.map((c) => c.memory.due).sort((a, b) => a - b)[0]
+      const next = active.map((c) => c.memory.due).sort((a, b) => a - b)[0]
       $('.card').innerHTML =
-        `<div class="content"><h2>${next ? 'All caught up' : 'Add your first word'}</h2><p>${next ? 'Next review · ' + when(next) : 'Save a word and its meaning to start studying.'}</p><button class="green" id="start">＋ Add word</button></div>`
+        `<div class="content"><h2>${next ? 'All caught up' : words.length ? 'All words are hidden' : 'Add your first word'}</h2><p>${next ? 'Next review · ' + when(next) : words.length ? 'Open a word in the library to bring it back.' : 'Save a word and its meaning to start studying.'}</p><button class="green" id="start">＋ Add word</button></div>`
       $('#start').onclick = () => edit()
     }
   }

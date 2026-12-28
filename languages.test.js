@@ -20,6 +20,12 @@ test('required fields and limits', () => {
   assert.throws(() => clean({ ...zh, example: '我很幸福。' }), /both/)
   assert.throws(() => clean({ ...zh, term: 'x'.repeat(201) }), /Invalid term/)
 })
+test('hidden is a flag that defaults to off', () => {
+  assert.equal(clean(zh).hidden, 0)
+  assert.equal(clean({ ...zh, hidden: true }).hidden, 1)
+  assert.equal(clean({ ...zh, hidden: 1 }).hidden, 1)
+  for (const hidden of ['false', 2, null, []]) assert.throws(() => clean({ ...zh, hidden }))
+})
 test('text is stored in composed form', () => {
   const card = clean({ ...zh, pinyin: 'xìngfú'.normalize('NFD') })
   assert.equal(card.pinyin, 'xìngfú'.normalize('NFC'))

@@ -44,7 +44,9 @@ export function clean(input) {
     .split('-')[0]
   if (!Object.hasOwn(languages, code)) throw Error('Use the language code vi, id or zh.')
   const { name, fields } = languages[code]
-  const card = { language: code }
+  const { hidden = 0 } = input
+  if (![0, 1, false, true].includes(hidden)) throw Error('Invalid hidden')
+  const card = { language: code, hidden: Number(hidden) }
   for (const [field, limit] of Object.entries(limits)) {
     const value = input[field] ?? ''
     if (typeof value !== 'string' || value.length > limit) throw Error('Invalid ' + field)

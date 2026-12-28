@@ -24,6 +24,8 @@ For two buttons, open **Settings → Review buttons** and select **Fail, Pass**.
 
 The scheduler uses [FSRS-6](https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm#fsrs-6) with default parameters and a [90% recall target](https://docs.ankiweb.net/deck-options.html#desired-retention). Again schedules a retry in one minute. Hard during learning schedules six minutes. Longer intervals run from the review time in whole days. Each word keeps its own difficulty, stability, last review and due time. The app has no daily limit, interval fuzz or personalized parameter fitting.
 
+To pause a word, open it and select **Hide from reviews**. The card stays in the library and keeps its schedule. Clear the checkbox to bring it back.
+
 ## Local setup
 
 Use Node 22 or newer and Wrangler 4. Run the following once in a fresh checkout. Keep the generated credentials private and backed up. Do not regenerate them for an existing deployment.
@@ -54,11 +56,21 @@ wrangler deploy --secrets-file .private/secrets.json
 
 The local and remote databases are separate. Deployment does not copy local words.
 
-## Add words through MCP
+## Manage words through MCP
 
-Use the Worker's `/mcp` URL with Streamable HTTP. Set the Authorization header to `Bearer ` followed by the key in `.private/agent`. This token only permits additions. Keep the deck key out of agent configuration.
+Use the Worker's `/mcp` URL with Streamable HTTP. Set the Authorization header to `Bearer ` followed by the key in `.private/agent`. Anyone with this key can read, change and delete cards through MCP. The key does not open the app or its API. Keep the deck key out of agent configuration.
 
 For a local stdio client, run `node /absolute/path/to/mcp-stdio.js`. This uses the local Worker on port 8791. To target a deployment, pass its full HTTPS MCP URL as the next argument. The adapter reads the agent key from the checkout.
+
+| Tool | Use |
+| --- | --- |
+| `add_word` | Add a card |
+| `list_words` | List or search cards by language, text and status, with their ids |
+| `update_word` | Change some fields of a card, or hide it from reviews |
+| `delete_word` | Delete a card and its review history |
+| `review_word` | Record a recall grade from 1 (Again) to 4 (Easy) |
+
+`list_words` returns up to 200 cards in one call. `update_word` keeps the fields that the call leaves out. A review or a deletion has no undo.
 
 The `add_word` tool accepts this input.
 
