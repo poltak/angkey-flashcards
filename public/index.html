@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#faf9f4" />
+  <title>Angkey · Vocabulary</title>
+  <link rel="icon" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="stylesheet" href="/style.css" />
+  <header>
+    <div class="bar">
+      <div class="brand"><img src="/icon.svg" alt="" width="38" />Angkey</div>
+      <nav>
+        <button id="study" class="active">Study</button><button id="library">Library</button>
+      </nav>
+      <div class="actions">
+        <button id="settings" aria-label="Settings"></button
+        ><button class="green" id="add">＋ Add word</button>
+      </div>
+    </div>
+  </header>
+  <main></main>
+  <dialog id="editor">
+    <form id="word">
+      <div class="row">
+        <h2>Add word</h2>
+        <button type="button" class="close" aria-label="Close">×</button>
+      </div>
+      <label>Word or phrase<input required name="term" maxlength="200" autofocus /></label>
+      <label>Meaning<input required name="meaning" maxlength="500" /></label>
+      <label>Word language<select name="language"></select></label>
+      <label>Example sentence<textarea name="example" maxlength="1000" rows="2"></textarea></label>
+      <label
+        >Example translation<textarea name="translation" maxlength="1000" rows="2"></textarea>
+      </label>
+      <div class="row">
+        <button type="button" id="remove">Delete</button><button class="green">Save word</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="prefs">
+    <div class="row">
+      <h2>Settings</h2>
+      <button class="close" aria-label="Close">×</button>
+    </div>
+    <label
+      >Show first<select id="direction">
+        <option value="term">Word</option>
+        <option value="meaning">Meaning</option>
+      </select></label
+    >
+    <label
+      >Example sentence<select id="examples">
+        <option value="answer">With the answer</option>
+        <option value="front">On both sides</option>
+        <option value="off">Hidden</option>
+      </select></label
+    >
+    <label
+      >Pronunciation<select id="audio">
+        <option value="tap">Play on tap</option>
+        <option value="auto">Play when the word appears</option>
+        <option value="off">Off</option>
+      </select></label
+    >
+    <hr />
+    <h3>Private deck</h3>
+    <p id="connection"></p>
+    <form id="connect">
+      <label>Deck key<input type="password" required autocomplete="off" /></label
+      ><button class="green">Connect</button>
+    </form>
+    <button id="disconnect">Disconnect this device</button>
+    <hr />
+    <h3>Install Angkey</h3>
+    <p>
+      In Safari, choose Share → Add to Home Screen. In Chrome, choose Install app or Add to Home
+      screen.
+    </p>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+  <script type="module" src="/app.js"></script>
+</html>
