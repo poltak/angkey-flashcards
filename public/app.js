@@ -387,9 +387,9 @@ function showCard(card) {
   $('#controls').innerHTML =
     '<div class="ratings">' +
     choices
-      .map(([label, grade]) => {
+      .map(([label, grade], i) => {
         const minutes = (schedule({ memory: card.memory, grade, now }).due - now) / 60000
-        return `<button data-grade="${grade}">${label}<small>${minutes < 1440 ? minutes + ' min' : minutes / 1440 + ' d'}</small></button>`
+        return `<button data-grade="${grade}"><span>${label} <kbd>${i + 1}</kbd></span><small>${minutes < 1440 ? minutes + ' min' : minutes / 1440 + ' d'}</small></button>`
       })
       .join('') +
     '</div>'

@@ -290,6 +290,10 @@ kbd {
   background: #dce9f4;
   color: #30557e;
 }
+.ratings kbd {
+  border-color: currentColor;
+  padding: 1px 5px;
+}
 .ratings small {
   font-size: 12px;
   color: inherit;
