@@ -20,6 +20,7 @@
       </div>
     </div>
   </header>
+  <div id="languages" role="group" aria-label="Language"></div>
   <main></main>
   <dialog id="editor">
     <form id="word">
@@ -27,13 +28,8 @@
         <h2>Add word</h2>
         <button type="button" class="close" aria-label="Close">×</button>
       </div>
-      <label>Word or phrase<input required name="term" maxlength="200" autofocus /></label>
-      <label>Meaning<input required name="meaning" maxlength="500" /></label>
-      <label>Word language<select name="language"></select></label>
-      <label>Example sentence<textarea name="example" maxlength="1000" rows="2"></textarea></label>
-      <label
-        >Example translation<textarea name="translation" maxlength="1000" rows="2"></textarea>
-      </label>
+      <div id="fields"></div>
+      <a id="lookup" href="https://en.wiktionary.org/" target="_blank" rel="noreferrer">Look up on Wiktionary</a>
       <div class="row">
         <button type="button" id="remove">Delete</button><button class="green">Save word</button>
       </div>
@@ -53,21 +49,21 @@
     </label>
     <label
       >Show first<select id="direction">
-        <option value="term">Word</option>
-        <option value="meaning">Meaning</option>
+        <option value="term">Word (Hanzi for Chinese)</option>
+        <option value="meaning">English</option>
       </select></label
     >
     <label
       >Example sentence<select id="examples">
         <option value="answer">With the answer</option>
-        <option value="front">On both sides</option>
+        <option value="front">Also with the word on the front</option>
         <option value="off">Hidden</option>
       </select></label
     >
     <label
       >Pronunciation<select id="audio">
         <option value="tap">Play on tap</option>
-        <option value="auto">Play when the word appears</option>
+        <option value="auto">Play automatically</option>
         <option value="off">Off</option>
       </select></label
     >

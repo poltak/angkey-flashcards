@@ -12,6 +12,7 @@
   --green: #145747;
   --line: #dedfd6;
   --muted: #63756e;
+  --hills: clamp(120px, 17vh, 170px);
 }
 body,
 h1,
@@ -124,7 +125,24 @@ nav button {
 }
 main {
   width: min(680px, 92%);
-  margin: clamp(35px, 7vh, 85px) auto 50px;
+  margin: clamp(22px, 4vh, 44px) auto 50px;
+}
+#languages {
+  width: min(680px, 92%);
+  margin: clamp(20px, 4vh, 44px) auto 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+#languages button {
+  color: var(--muted);
+  padding: 0 6px;
+}
+#languages .active {
+  color: var(--green);
+}
+#languages small {
+  font-size: 12px;
 }
 h1,
 h2 {
@@ -159,7 +177,7 @@ p,
   flex-direction: column;
   min-height: clamp(355px, 49vh, 490px);
   padding: 20px 24px 0;
-  background: #fffdf6 url(/hills.svg) bottom center/100% 36% no-repeat;
+  background: #fffdf6 url(/hills.svg) bottom center/100% var(--hills) no-repeat;
   border: 1px solid #e5e0d1;
   border-radius: 25px;
   box-shadow:
@@ -191,7 +209,7 @@ p,
   text-align: center;
   flex-direction: column;
   gap: 16px;
-  padding: 18px 0 clamp(94px, 14vh, 150px);
+  padding: 18px 0 calc(var(--hills) + 8px);
 }
 .content > * {
   max-width: 100%;
@@ -202,6 +220,16 @@ p,
     normal clamp(41px, 7vw, 66px)/1.15 Georgia,
     serif;
   letter-spacing: -1.5px;
+}
+:is(.term, .answer):lang(zh) {
+  letter-spacing: normal;
+}
+.pinyin {
+  font-size: 21px;
+  margin-top: -8px;
+}
+.origin {
+  font-size: 19px;
 }
 .answer {
   font: 30px Georgia;
@@ -318,6 +346,10 @@ hr {
 p {
   margin: 8px 0;
 }
+#lookup {
+  color: var(--green);
+  font-size: 14px;
+}
 #remove {
   color: #963f29;
 }
@@ -382,8 +414,11 @@ form .green {
   nav button {
     min-height: 36px;
   }
+  #languages {
+    margin-top: 14px;
+  }
   main {
-    margin-top: 26px;
+    margin-top: 20px;
   }
   h1 {
     font-size: 29px;
@@ -394,7 +429,21 @@ form .green {
   .card {
     padding: 12px 16px 0;
     min-height: clamp(310px, 47svh, 430px);
-    background-size: 135% 33%;
+    background-size: 135% var(--hills);
+  }
+  .content {
+    gap: 12px;
+    padding-top: 8px;
+  }
+  #controls {
+    position: sticky;
+    bottom: 0;
+    padding: 10px 0;
+    background: #faf9f4;
+  }
+  #show,
+  .ratings {
+    margin-top: 14px;
   }
   .ratings {
     gap: 5px;

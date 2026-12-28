@@ -1,7 +1,8 @@
-const cacheName = 'angkey-v2'
+const cacheName = 'angkey-v3'
 const files = [
   '/',
   '/app.js',
+  '/languages.js',
   '/schedule.js',
   '/style.css',
   '/hills.svg',

@@ -1,12 +1,22 @@
 # Angkey
 
-Study vocabulary in a browser or install Angkey from the browser menu. The practice deck starts with six Vietnamese words. It stays in this browser, separate from the private deck.
+Study vocabulary in a browser or install Angkey from the browser menu. It has separate sections for Vietnamese, Indonesian and Chinese. The practice deck starts with three words in each. It stays in this browser, separate from the private deck.
 
 Choose **Connect** and enter the deck key to use the private deck on each device. Anyone with this key can read, change and delete cards. Disconnect on shared devices. The app caches a copy for reading offline. Private reviews and edits require a connection. Practice mode works offline after the first visit.
 
 ## Study
 
-Add a word, meaning and language. The example and its translation are optional. Settings control which side appears first, when examples appear and whether the device reads the word aloud. Available voices depend on the device.
+Choose a language at the top of the page. Study, Library and Add word then apply to that language. The number beside each language counts its due and new words.
+
+| Language | Front | Back |
+| --- | --- | --- |
+| Vietnamese | Vietnamese | English, chữ Hán or Nôm, example |
+| Indonesian | Indonesian | English, example |
+| Chinese | Hanzi | Pinyin, English, Hán Việt, example in Hanzi and pinyin |
+
+Chữ Hán, Hán Việt and examples are optional. Pinyin is required, and a Chinese example needs both Hanzi and pinyin. The editor links to the Wiktionary page for the word.
+
+Set **Settings → Show first** to English to recall the word from its meaning. Both directions use the same review schedule. Examples appear with the answer. They can also appear on the front when the word comes first, without the pinyin. For Chinese, the sound button appears with the answer because the sound gives away the pinyin. Available voices depend on the device.
 
 Press Space to reveal the answer. Use 1 for Again, 2 for Hard, 3 for Good or 4 for Easy. Choose Again if you forgot the word. Hard means you recalled it with effort.
 
@@ -27,18 +37,18 @@ mkdir -m 700 .private
   printf 'DECK_KEY=%s\nAGENT_KEY=%s\n' "$(cat .private/key)" "$(cat .private/agent)" > .dev.vars
   node --input-type=module -e "import fs from 'node:fs'; import {parseEnv} from 'node:util'; fs.writeFileSync('.private/secrets.json',JSON.stringify(parseEnv(fs.readFileSync('.dev.vars','utf8'))))"
 )
-wrangler d1 execute angkey-flashcards --local --file schema.sql
+wrangler d1 migrations apply angkey-flashcards --local
 wrangler dev --local --port 8791
 ```
 
-Open http://127.0.0.1:8791 and use the key in `.private/key`. Run `node --test` for scheduling checks. With the local server running, `node integration.js` checks MCP, access controls, duplicate handling and stale reviews.
+Open http://127.0.0.1:8791 and use the key in `.private/key`. Run `node --test` for scheduling and card field checks. With the local server running, `node integration.js` checks MCP, access controls, duplicate handling and stale reviews.
 
 ## Cloudflare
 
-Use the D1 binding in wrangler.jsonc for this project. For a separate deployment, create a new D1 database and replace the database ID. Check the signed-in account with `wrangler whoami` before applying the schema and deploying.
+Use the D1 binding in wrangler.jsonc for this project. For a separate deployment, create a new D1 database and replace the database ID. Check the signed-in account with `wrangler whoami` before applying the migrations and deploying. Apply the migrations first, because the Worker needs the new columns. The second migration deletes the old example translations.
 
 ```sh
-wrangler d1 execute angkey-flashcards --remote --file schema.sql
+wrangler d1 migrations apply angkey-flashcards --remote
 wrangler deploy --secrets-file .private/secrets.json
 ```
 
@@ -57,9 +67,9 @@ The `add_word` tool accepts this input.
   "term": "bình minh",
   "meaning": "sunrise",
   "language": "vi",
-  "example": "Chúng tôi thức dậy lúc bình minh.",
-  "translation": "We woke up at sunrise."
+  "chu_han": "平明",
+  "example": "Chúng tôi thức dậy lúc bình minh."
 }
 ```
 
-The language is a BCP 47 code. Adding the same term, language and meaning twice leaves the existing card and schedule intact.
+The language is `vi`, `id` or `zh`. Each word needs an `example`. Vietnamese also accepts `chu_han`. Chinese requires `pinyin` and `example_pinyin`, and also accepts `han_viet`. The Worker rejects a field that does not belong to the language. Adding the same term, language and meaning twice leaves the existing card and schedule intact.

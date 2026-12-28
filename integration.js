@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const { DECK_KEY, AGENT_KEY } = JSON.parse(readFileSync('.private/secrets.json', 'utf8'))
-const url = 'http://127.0.0.1:8791'
+const url = process.argv[2] || 'http://127.0.0.1:8791'
 const api = (path, key, body) =>
   fetch(url + path, {
     method: body ? 'POST' : 'GET',
@@ -18,15 +18,33 @@ assert.equal((await rpc('tools/list')).tools[0].name, 'add_word')
 const term = crypto.randomUUID()
 const params = {
   name: 'add_word',
-  arguments: { term, meaning: 'hello', language: 'vi', example: 'Xin chào!' },
+  arguments: {
+    term,
+    meaning: 'hello',
+    language: 'zh',
+    pinyin: 'nǐ hǎo',
+    han_viet: 'nhĩ hảo',
+    example: '你好！',
+    example_pinyin: 'Nǐ hǎo!',
+  },
 }
 const find = async () => (await (await api('/api', DECK_KEY)).json()).find((c) => c.term === term)
 try {
   assert.match((await rpc('tools/call', params)).content[0].text, /Word added/)
   assert.match((await rpc('tools/call', params)).content[0].text, /Already/)
+  const wrong = { ...params, arguments: { ...params.arguments, language: 'id' } }
+  assert.ok((await rpc('tools/call', wrong)).isError)
+  const bare = { ...params.arguments, example: '', example_pinyin: '' }
+  assert.match(
+    (await rpc('tools/call', { ...params, arguments: bare })).content[0].text,
+    /example sentence/,
+  )
   const card = await find()
-  assert.equal(card.example, 'Xin chào!')
-  const review = { action: 'review', id: card.id, version: 0, grade: 3 }
+  for (const [field, value] of Object.entries(params.arguments)) assert.equal(card[field], value)
+  const edit = { ...card, action: 'edit', han_viet: 'nễ hảo' }
+  assert.equal((await api('/api', DECK_KEY, edit)).status, 200)
+  assert.equal((await find()).han_viet, 'nễ hảo')
+  const review = { action: 'review', id: card.id, version: 1, grade: 3 }
   assert.equal((await api('/api', DECK_KEY, review)).status, 200)
   assert.equal((await api('/api', DECK_KEY, review)).status, 409)
   assert.ok((await find()).memory.due > Date.now())

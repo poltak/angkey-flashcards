@@ -1,3 +1,4 @@
+import { clean, languages, limits, required } from './languages.js'
 import { schedule } from './schedule.js'
 const $ = (s) => document.querySelector(s)
 const main = $('main'),
@@ -17,39 +18,57 @@ for (const name of ['study', 'library', 'settings'])
   $('#' + name).insertAdjacentHTML('afterbegin', icon(name))
 const escape = (value) =>
   String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-const names = new Intl.DisplayNames(['en'], { type: 'language' })
-const languageName = (code) => {
-  try {
-    return names.of(code)
-  } catch {
-    return code
-  }
-}
-const languages =
-  'vi en es fr de id it ja ko zh-CN zh-TW pt-BR ru ar th nl hi tr pl sv da no fi el he uk ms fil km lo my ta bn fa hu cs ro sw yue'.split(
-    ' ',
-  )
-for (const code of languages) form.elements.language.add(new Option(languageName(code), code))
+const sample = (language, terms) => terms.map((card) => ({ ...card, language, memory: {} }))
 const samples = [
-  ['bình minh', 'sunrise', 'Chúng tôi thức dậy lúc bình minh.', 'We woke up at sunrise.'],
-  ['dòng sông', 'river', 'Dòng sông chảy qua thành phố.', 'The river flows through the city.'],
-  ['cà phê', 'coffee', 'Bạn uống cà phê không?', 'Do you drink coffee?'],
-  ['chiếc lá', 'leaf', 'Một chiếc lá rơi xuống nước.', 'A leaf fell into the water.'],
-  ['cơn mưa', 'rain shower', 'Cơn mưa đã tạnh.', 'The rain has stopped.'],
-  ['hẹn gặp lại', 'see you again', 'Hẹn gặp lại ngày mai!', 'See you tomorrow!'],
-].map(([term, meaning, example, translation], id) => ({
-  id,
-  term,
-  meaning,
-  example,
-  translation,
-  language: 'vi',
-  memory: {},
-}))
+  ...sample('vi', [
+    {
+      term: 'bình minh',
+      meaning: 'sunrise',
+      chu_han: '平明',
+      example: 'Chúng tôi thức dậy lúc bình minh.',
+    },
+    { term: 'dòng sông', meaning: 'river', example: 'Dòng sông chảy qua thành phố.' },
+    { term: 'thư viện', meaning: 'library', chu_han: '書院', example: 'Tôi học ở thư viện.' },
+  ]),
+  ...sample('id', [
+    { term: 'matahari', meaning: 'sun', example: 'Matahari terbit di timur.' },
+    { term: 'sungai', meaning: 'river', example: 'Sungai ini sangat panjang.' },
+    { term: 'perpustakaan', meaning: 'library', example: 'Saya belajar di perpustakaan.' },
+  ]),
+  ...sample('zh', [
+    {
+      term: '幸福',
+      pinyin: 'xìngfú',
+      han_viet: 'hạnh phúc',
+      meaning: 'happiness; happy',
+      example: '他们过得很幸福。',
+      example_pinyin: 'Tāmen guò de hěn xìngfú.',
+    },
+    {
+      term: '学生',
+      pinyin: 'xuésheng',
+      han_viet: 'học sinh',
+      meaning: 'student',
+      example: '我是学生。',
+      example_pinyin: 'Wǒ shì xuésheng.',
+    },
+    {
+      term: '河',
+      pinyin: 'hé',
+      han_viet: 'hà',
+      meaning: 'river',
+      example: '这条河很长。',
+      example_pinyin: 'Zhè tiáo hé hěn cháng.',
+    },
+  ]),
+].map((card, id) => ({ ...card, id }))
 let key = localStorage.deckKey,
   cards = key
     ? JSON.parse(localStorage.snapshot || '[]')
     : (JSON.parse(localStorage.practice || 'null') ?? samples)
+// Practice decks saved by earlier versions can hold regional codes such as zh-CN.
+cards = cards.map((card) => ({ ...card, language: card.language.split('-')[0] }))
+let section = Object.hasOwn(languages, localStorage.section) ? localStorage.section : 'vi'
 let library = false,
   revealed = false,
   editing,
@@ -107,11 +126,12 @@ async function refresh() {
 function speak(card) {
   if (!window.speechSynthesis) return notice('This browser cannot play speech.')
   const voice = new SpeechSynthesisUtterance(card.term)
-  voice.lang = card.language
+  const { name, voice: locale } = languages[card.language]
+  voice.lang = locale
   voice.rate = 0.9
   voice.onerror = (e) => {
     if (!['interrupted', 'canceled'].includes(e.error))
-      notice('Check that your device has a ' + languageName(card.language) + ' voice.')
+      notice('Check that your device has a ' + name + ' voice.')
   }
   speechSynthesis.cancel()
   speechSynthesis.speak(voice)
@@ -146,23 +166,35 @@ for (const button of document.querySelectorAll('.close'))
   button.onclick = () => button.closest('dialog').close()
 function edit(card) {
   editing = card
-  form.reset()
-  $('#word h2').textContent = card ? 'Edit word' : 'Add word'
+  const { name, fields } = languages[section]
+  $('#word h2').textContent = `${card ? 'Edit' : 'Add'} ${name} word`
+  $('#fields').innerHTML = Object.entries(fields)
+    .map(([field, label]) => {
+      const attributes = `name="${field}" maxlength="${limits[field]}"`
+      const input = field.startsWith('example')
+        ? `<textarea ${attributes} rows="2"></textarea>`
+        : `<input ${attributes} ${required.includes(field) ? 'required' : ''} ${field === 'term' ? 'autofocus' : ''} />`
+      return `<label>${label}${input}</label>`
+    })
+    .join('')
   $('#remove').hidden = !card
-  const lang = card?.language || localStorage.lang || 'vi'
-  if (![...form.elements.language.options].some((o) => o.value === lang))
-    form.elements.language.add(new Option(languageName(lang), lang))
-  form.elements.language.value = lang
-  if (card) for (const field of new FormData(form).keys()) form.elements[field].value = card[field]
+  if (card) for (const field in fields) form.elements[field].value = card[field] ?? ''
   editor.showModal()
 }
 $('#add').onclick = () => edit()
 form.onsubmit = (e) => {
   e.preventDefault()
-  const data = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()]))
-  if (!data.term || !data.meaning) return notice('Enter a word and meaning.')
-  localStorage.lang = data.language
+  let data
+  try {
+    data = clean({ ...Object.fromEntries(new FormData(form)), language: section })
+  } catch (e) {
+    return notice(e.message)
+  }
   save({ ...data, action: editing ? 'edit' : 'add', id: editing?.id, version: editing?.version })
+}
+$('#lookup').onclick = (e) => {
+  const word = encodeURIComponent(form.elements.term.value.trim())
+  e.currentTarget.href = `https://en.wiktionary.org/wiki/${word}#${languages[section].name}`
 }
 $('#remove').onclick = () => {
   if (confirm('Delete this word and its review history?'))
@@ -215,8 +247,9 @@ async function save(data) {
     busy = false
   }
 }
-const due = () =>
-  cards
+const inSection = (code = section) => cards.filter((c) => c.language === code)
+const due = (code) =>
+  inSection(code)
     .filter((c) => !c.memory.due || c.memory.due <= Date.now())
     .sort((a, b) => (a.memory.due ?? Infinity) - (b.memory.due ?? Infinity))
 const when = (time) =>
@@ -228,23 +261,49 @@ const when = (time) =>
   })
 function list() {
   const query = $('#search').value.toLowerCase()
-  const matches = cards.filter((c) => (c.term + ' ' + c.meaning).toLowerCase().includes(query))
+  const matches = inSection().filter((c) =>
+    [c.term, c.pinyin, c.han_viet, c.chu_han, c.meaning].join(' ').toLowerCase().includes(query),
+  )
   $('#entries').innerHTML =
     matches
       .map(
         (c) =>
-          `<button class="entry"><span>${escape(c.term)}<small>${escape(c.meaning)}</small></span><small>${!c.memory.due ? 'New' : c.memory.due <= Date.now() ? 'Due' : when(c.memory.due)}</small></button>`,
+          `<button class="entry"><span><span lang="${c.language}">${escape(c.term)}</span><small>${escape([c.pinyin, c.meaning].filter(Boolean).join(' · '))}</small></span><small>${!c.memory.due ? 'New' : c.memory.due <= Date.now() ? 'Due' : when(c.memory.due)}</small></button>`,
       )
       .join('') || '<p>No words found.</p>'
   document.querySelectorAll('.entry').forEach((el, i) => (el.onclick = () => edit(matches[i])))
 }
+for (const [code, { name }] of Object.entries(languages)) {
+  const button = document.createElement('button')
+  button.dataset.code = code
+  button.innerHTML = name + '<small></small>'
+  button.onclick = () => {
+    section = localStorage.section = code
+    revealed = false
+    render()
+    refresh()
+  }
+  $('#languages').append(button)
+}
+function renderLanguages() {
+  for (const button of $('#languages').children) {
+    const { code } = button.dataset
+    const count = due(code).length
+    button.classList.toggle('active', code === section)
+    button.setAttribute('aria-pressed', code === section)
+    button.lastChild.textContent = count || ''
+    button.lastChild.ariaLabel = count + ' due'
+  }
+}
 function render() {
+  const words = inSection()
+  renderLanguages()
   $('#study').classList.toggle('active', !library)
   $('#library').classList.toggle('active', library)
   const footer = `<div class="foot">${key ? (offline ? 'Offline · Reconnect to save changes' : 'Private deck · Cloudflare') : 'Practice deck · Saved on this device'}<button id="setup">${key ? 'Settings' : 'Connect'}</button></div>`
   if (library) {
     const query = $('#search')?.value || ''
-    main.innerHTML = `<div class="row"><h1>Library</h1><small>${cards.length} words</small></div><input id="search" aria-label="Search words" placeholder="Search words and meanings"><div id="entries"></div>${footer}`
+    main.innerHTML = `<div class="row"><h1>Library</h1><small>${words.length} words</small></div><input id="search" aria-label="Search words" placeholder="Search ${languages[section].name} words"><div id="entries"></div>${footer}`
     $('#search').value = query
     $('#search').oninput = list
     list()
@@ -252,12 +311,12 @@ function render() {
     const queue = due(),
       card = queue[0],
       today = new Date().setHours(0, 0, 0, 0)
-    const done = cards.filter((c) => c.memory.last >= today && c.memory.due > Date.now()).length
+    const done = words.filter((c) => c.memory.last >= today && c.memory.due > Date.now()).length
     const total = done + queue.length
     main.innerHTML = `<div class="row"><h1>Today's review</h1><span class="count">${done} of ${total} done</span></div><div class="progress"><div style="width:${total ? (100 * done) / total : 0}%"></div></div><section class="card"></section><div id="controls"></div>${footer}`
     if (card) showCard(card)
     else {
-      const next = cards.map((c) => c.memory.due).sort((a, b) => a - b)[0]
+      const next = words.map((c) => c.memory.due).sort((a, b) => a - b)[0]
       $('.card').innerHTML =
         `<div class="content"><h2>${next ? 'All caught up' : 'Add your first word'}</h2><p>${next ? 'Next review · ' + when(next) : 'Save a word and its meaning to start studying.'}</p><button class="green" id="start">＋ Add word</button></div>`
       $('#start').onclick = () => edit()
@@ -269,14 +328,25 @@ function showCard(card) {
   const reverse = $('#direction').value === 'meaning',
     audio = $('#audio').value,
     examples = $('#examples').value
-  const visible = !reverse || revealed
-  const example = examples !== 'off' && (revealed || examples === 'front')
+  const chinese = card.language === 'zh'
+  // Sound gives away the pinyin, and an example gives away the word in English-first reviews.
+  const audible = revealed || (!reverse && !chinese)
+  const example =
+    card.example && examples !== 'off' && (revealed || (examples === 'front' && !reverse))
+  const word = (style) =>
+    `<div class="${style}" lang="${card.language}">${escape(card.term)}</div>` +
+    (revealed && card.pinyin
+      ? `<div class="pinyin" lang="zh-Latn">${escape(card.pinyin)}</div>`
+      : '')
+  const meaning = (style) => `<div class="${style}">${escape(card.meaning)}</div>`
+  const origin = chinese ? card.han_viet : card.chu_han
   $('.card').innerHTML =
-    `<div class="meta">${escape(languageName(card.language))}<button id="edit" aria-label="Edit word">${icon('edit')}</button></div>
-    <div class="content"><div class="term" dir="auto">${escape(reverse ? card.meaning : card.term)}</div>
-    ${revealed ? '<div class="answer" dir="auto">' + escape(reverse ? card.term : card.meaning) + '</div>' : ''}
-    ${visible && audio !== 'off' ? '<button id="play" aria-label="Play pronunciation">' + icon('sound') + '</button>' : ''}
-    ${example ? '<div class="example" dir="auto">' + escape(card.example) + (revealed ? '<br><small>' + escape(card.translation) + '</small>' : '') + '</div>' : ''}</div>`
+    `<div class="meta">${languages[card.language].name}<button id="edit" aria-label="Edit word">${icon('edit')}</button></div>
+    <div class="content">${reverse ? meaning('term') : word('term')}
+    ${revealed ? (reverse ? word('answer') : meaning('answer')) : ''}
+    ${revealed && origin ? `<div class="origin"><small>${chinese ? 'Hán Việt' : 'Chữ Hán / Nôm'}</small> <span lang="${chinese ? 'vi' : 'zh-Hant'}">${escape(origin)}</span></div>` : ''}
+    ${audible && audio !== 'off' ? '<button id="play" aria-label="Play pronunciation">' + icon('sound') + '</button>' : ''}
+    ${example ? `<div class="example"><span lang="${card.language}">${escape(card.example)}</span>${revealed && card.example_pinyin ? `<br><small lang="zh-Latn">${escape(card.example_pinyin)}</small>` : ''}</div>` : ''}</div>`
   $('#edit').onclick = () => edit(card)
   if ($('#play')) {
     $('#play').onclick = () => speak(card)
@@ -353,6 +423,7 @@ refresh()
 window.addEventListener('online', refresh)
 window.addEventListener('focus', refresh)
 setInterval(() => {
+  renderLanguages()
   if (!library && !$('.term') && due().length) render()
   if (!document.hidden && !revealed && !library) refresh()
 }, 30000)

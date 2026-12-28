@@ -1,39 +1,47 @@
+import { clean, languages, limits } from './public/languages.js'
 import { schedule } from './public/schedule.js'
 
-const fields = { term: 200, meaning: 500, language: 35, example: 1000, translation: 1000 }
+const describe = {
+  language: 'Language of the term: vi, id or zh.',
+  term: 'The word or phrase. For zh, write it in Hanzi.',
+  meaning: 'English meaning.',
+  pinyin: 'zh only, required. Pinyin with tone marks.',
+  han_viet: 'zh only. Sino-Vietnamese reading of the Hanzi, e.g. hạnh phúc for 幸福.',
+  chu_han:
+    'vi only. Chinese characters for the Sino-Vietnamese parts of the term, e.g. 平明 for bình minh. Chữ Nôm for native words is optional.',
+  example: 'Example sentence in the language of the term. For zh, write it in Hanzi.',
+  example_pinyin: 'zh only, required with example. Pinyin of the example sentence.',
+}
 const tool = {
   name: 'add_word',
   description:
-    'Add a word to Angkey. Use a BCP 47 language code for the term, e.g. vi. Include an example and its translation when available.',
+    'Add a Vietnamese, Indonesian or Chinese word to Angkey. For Vietnamese and Chinese, check chu_han and han_viet against Wiktionary, and leave them out if there is no reliable source.',
   inputSchema: {
     type: 'object',
-    required: ['term', 'meaning', 'language'],
+    required: ['term', 'meaning', 'language', 'example'],
     additionalProperties: false,
-    properties: Object.fromEntries(
-      Object.entries(fields).map(([name, maxLength]) => [name, { type: 'string', maxLength }]),
-    ),
+    properties: {
+      language: { type: 'string', enum: Object.keys(languages), description: describe.language },
+      ...Object.fromEntries(
+        Object.entries(limits).map(([name, maxLength]) => [
+          name,
+          { type: 'string', maxLength, description: describe[name] },
+        ]),
+      ),
+    },
   },
 }
 const reply = (body, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
-function values(input) {
-  const data = Object.entries(fields).map(([field, limit]) => {
-    const value = input?.[field] ?? ''
-    if (typeof value !== 'string' || value.length > limit) throw Error('Invalid ' + field)
-    return value.trim().normalize()
-  })
-  if (!data[0] || !data[1]) throw Error('Enter a word and meaning.')
-  try {
-    data[2] = new Intl.Locale(data[2]).toString()
-  } catch {
-    throw Error('Use a language code such as vi or es.')
-  }
-  return data
+const columns = ['language', ...Object.keys(limits)]
+const values = (input) => {
+  const card = clean(input)
+  return columns.map((column) => card[column])
 }
 async function add(db, input) {
   const result = await db
     .prepare(
-      'INSERT INTO cards(id,term,meaning,language,example,translation) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING',
+      `INSERT INTO cards(id,${columns}) VALUES(?${',?'.repeat(columns.length)}) ON CONFLICT DO NOTHING`,
     )
     .bind(crypto.randomUUID(), ...values(input))
     .run()
@@ -64,6 +72,7 @@ async function mcp(db, body) {
     case 'tools/call':
       if (params?.name !== tool.name) return error(-32602, 'Unknown tool')
       try {
+        if (!clean(params.arguments).example) throw Error('Enter an example sentence.')
         const added = await add(db, params.arguments)
         return ok({
           content: [{ type: 'text', text: added ? 'Word added.' : 'Already in the deck.' }],
@@ -116,7 +125,7 @@ export default {
       else if (action === 'edit')
         statement = db
           .prepare(
-            'UPDATE cards SET term=?,meaning=?,language=?,example=?,translation=?,version=version+1 WHERE id=? AND version=?',
+            `UPDATE cards SET ${columns.map((c) => c + '=?')},version=version+1 WHERE id=? AND version=?`,
           )
           .bind(...values(body), id, version)
       else if (action === 'review') {
