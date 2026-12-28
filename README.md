@@ -6,7 +6,7 @@ Choose **Connect** and enter the deck key to use the private deck on each device
 
 ## Study
 
-Choose a language at the top of the page. Study, Library and Add word then apply to that language. The number beside each language counts its due and new words.
+Choose a language at the top of the page. Study, Library and Add word then apply to that language. The number beside each language counts its due words and the new words left for today.
 
 | Language | Front | Back |
 | --- | --- | --- |
@@ -24,7 +24,9 @@ For two buttons, open **Settings → Review buttons** and select **Fail, Pass**.
 
 The app follows the light or dark appearance of the device.
 
-The scheduler uses [FSRS-6](https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm#fsrs-6) with default parameters and a [90% recall target](https://docs.ankiweb.net/deck-options.html#desired-retention). Again schedules a retry in one minute. Hard during learning schedules six minutes. Longer intervals run from the review time in whole days. Each word keeps its own difficulty, stability, last review and due time. The app has no daily limit, interval fuzz or personalized parameter fitting.
+The scheduler uses [FSRS-6](https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm#fsrs-6) with default parameters and a [90% recall target](https://docs.ankiweb.net/deck-options.html#desired-retention). Again schedules a retry in one minute. Hard during learning schedules six minutes. Longer intervals run from the review time in whole days. Each word keeps its own difficulty, stability, last review and due time. The app has no interval fuzz or personalized parameter fitting.
+
+Each language shows up to 15 new words a day, after the due reviews. Change this in **Settings → New words per day**. The setting stays on this device. The count covers words started on any device and resets at local midnight. Due reviews have no limit.
 
 To pause a word, select **Hide** beside it in the library. The card stays in the library and keeps its schedule. Select **Unhide** to bring it back. **Delete** removes the word and its review history after a confirmation. Both options are also in the word's editor.
 

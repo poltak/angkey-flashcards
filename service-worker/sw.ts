@@ -1,6 +1,6 @@
 // The WebWorker library types `self` as a plain worker.
 const worker = self as unknown as ServiceWorkerGlobalScope
-const cacheName = 'angkey-v7'
+const cacheName = 'angkey-v8'
 const files = [
   '/',
   '/app.js',

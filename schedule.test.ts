@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { schedule, type CardMemory } from './client/schedule.ts'
+import { schedule, studyQueue, type CardMemory } from './client/schedule.ts'
 const now = 1700000000000,
   day = 86400000
 const rate = (grade: number, memory: CardMemory = {}, time = now) =>
@@ -30,4 +30,20 @@ test('recall intervals grow with grade and stale reviews use elapsed time', () =
   ]
   assert.ok(hard < good && good < easy)
   assert.ok(rate(3, card, now + 20 * day).s > rate(3, card, card.due).s)
+})
+test('the daily limit counts new cards started today and never holds back due reviews', () => {
+  const started = { id: 'started', memory: rate(3) }
+  const fresh = [1, 2, 3].map((id) => ({ id, memory: {} }))
+  const late = { id: 'late', memory: rate(3, {}, now - 5 * day) }
+  const ids = (limit: number, time = now) =>
+    studyQueue({
+      cards: [...fresh, started, late] as { id: number | string; memory: CardMemory }[],
+      limit,
+      now: time,
+    }).map((c) => c.id)
+  assert.deepEqual(ids(3), ['late', 1, 2])
+  assert.deepEqual(ids(1), ['late'])
+  assert.deepEqual(ids(Infinity), ['late', 1, 2, 3])
+  assert.deepEqual(ids(1, now + day), ['late', 1])
+  assert.equal(rate(3, started.memory, now + 2 * day).first, now)
 })

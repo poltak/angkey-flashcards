@@ -2,6 +2,8 @@ export interface Memory {
   s: number
   d: number
   last: number
+  // Cards first studied before the daily limit existed do not have this.
+  first?: number | undefined
   learning: boolean
   due: number
 }
@@ -29,8 +31,11 @@ export function schedule({
   if (!isGrade(grade)) {
     throw Error('Invalid rating')
   }
-  let s: number, d: number
+  let s: number,
+    d: number,
+    first = memory.first
   if (!memory.s) {
+    first = now
     s = w[grade - 1]!
     d = clamp(initial(grade))
   } else {
@@ -56,7 +61,27 @@ export function schedule({
     s,
     d,
     last: now,
+    first,
     learning: !!minutes,
     due: now + (minutes * 60000 || Math.max(1, Math.round(s)) * day),
   }
+}
+// Due reviews come first, then the new cards still allowed today. The day starts at local midnight.
+export function studyQueue<T extends { hidden?: number; memory: CardMemory }>({
+  cards,
+  limit,
+  now = Date.now(),
+}: {
+  cards: T[]
+  limit: number
+  now?: number
+}): T[] {
+  const today = new Date(now).setHours(0, 0, 0, 0)
+  const started = cards.filter((c) => (c.memory.first ?? 0) >= today).length
+  const active = cards.filter((c) => !c.hidden)
+  const dueAt = (c: T) => c.memory.due ?? Infinity
+  return [
+    ...active.filter((c) => dueAt(c) <= now).toSorted((a, b) => dueAt(a) - dueAt(b)),
+    ...active.filter((c) => !c.memory.due).slice(0, Math.max(0, limit - started)),
+  ]
 }

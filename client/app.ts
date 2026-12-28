@@ -8,7 +8,7 @@ import {
   type Field,
   type LanguageCode,
 } from './languages.ts'
-import { schedule, type CardMemory, type Grade } from './schedule.ts'
+import { schedule, studyQueue, type CardMemory, type Grade } from './schedule.ts'
 // Practice cards have only the fields that were filled in, and no version.
 type Word = Partial<CardFields> & Pick<CardFields, 'term' | 'meaning'>
 type Card = Word & {
@@ -113,11 +113,14 @@ let library = false,
   offline = false,
   timer: number | undefined,
   lastSpoken: Card['id'] | undefined
-const options = ['direction', 'examples', 'audio', 'ratings']
+const options = ['direction', 'examples', 'audio', 'ratings', 'limit']
 for (const name of options) {
-  const el = $<HTMLSelectElement>('#' + name)
+  const el = $<HTMLSelectElement | HTMLInputElement>('#' + name)
   el.value = localStorage[name] || el.value
   el.addEventListener('change', () => {
+    if (el instanceof HTMLInputElement && !el.checkValidity()) {
+      el.value = el.defaultValue
+    }
     localStorage[name] = el.value
     revealed = false
     render()
@@ -319,10 +322,7 @@ async function save(data: Change) {
 }
 const inSection = (code = section) => cards.filter((c) => c.language === code)
 const due = (code?: LanguageCode) =>
-  inSection(code)
-    .filter((c) => !c.hidden && (!c.memory.due || c.memory.due <= Date.now()))
-
-    .toSorted((a, b) => (a.memory.due ?? Infinity) - (b.memory.due ?? Infinity))
+  studyQueue({ cards: inSection(code), limit: Number($<HTMLInputElement>('#limit').value) })
 const when = (time: number) =>
   new Date(time).toLocaleString(undefined, {
     month: 'short',
@@ -422,9 +422,14 @@ function render() {
     if (card) {
       showCard(card)
     } else {
-      const next = active.map((c) => c.memory.due ?? Infinity).toSorted((a, b) => a - b)[0]
+      const waiting = active.filter((c) => !c.memory.due).length
+      const times = active.flatMap((c) => c.memory.due || [])
+      if (waiting) {
+        times.push(new Date(today).setDate(new Date(today).getDate() + 1))
+      }
+      const next = times.toSorted((a, b) => a - b)[0]
       $('.card').innerHTML =
-        `<div class="content"><h2>${next ? 'All caught up' : words.length ? 'All words are hidden' : 'Add your first word'}</h2><p>${next ? 'Next review · ' + when(next) : words.length ? 'Open a word in the library to bring it back.' : 'Save a word and its meaning to start studying.'}</p><button class="green" id="start">＋ Add word</button></div>`
+        `<div class="content"><h2>${next ? 'All caught up' : words.length ? 'All words are hidden' : 'Add your first word'}</h2><p>${next ? 'Next review · ' + when(next) + (waiting ? `<br>New words waiting · ${waiting}` : '') : words.length ? 'Open a word in the library to bring it back.' : 'Save a word and its meaning to start studying.'}</p><button class="green" id="start">＋ Add word</button></div>`
       $('#start').addEventListener('click', () => edit())
     }
   }
