@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "angkey_flashcards",
+  "project_id": "2da479fc-4219-42c8-9300-994b02810664"
+}
