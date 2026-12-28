@@ -7,12 +7,80 @@
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  color: #193e36;
-  background: #faf9f4;
+  color-scheme: light dark;
+  color: var(--text);
+  background: var(--page);
+  --text: #193e36;
+  --page: #faf9f4;
   --green: #145747;
+  --button: #145747;
+  --button-hover: #0c4539;
+  --hover: #183b3010;
+  --tint: #e0eee5;
+  --tint-hover: #d1e5d9;
   --line: #dedfd6;
   --muted: #63756e;
+  --track: #e6e8de;
+  --bar: #428771;
+  --card: #fffdf6;
+  --card-line: #e5e0d1;
+  --card-edge: #deddd2;
+  --under: white;
+  --under-edge: #e4e2d9;
+  --shadow: #51432825;
+  --scene-dim: transparent;
+  --dialog: #fffef9;
+  --backdrop: #10271f66;
+  --field: white;
+  --field-line: #d3d9d1;
+  --danger: #963f29;
+  --notice: #183c32;
+  --again: #f6dfd6;
+  --again-text: #913a29;
+  --hard: #f8ebc8;
+  --hard-text: #78531a;
+  --good: #d9eddf;
+  --good-text: #165644;
+  --easy: #dce9f4;
+  --easy-text: #30557e;
   --hills: clamp(120px, 17vh, 170px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e3ebe5;
+    --page: #111a17;
+    --green: #8accb4;
+    --button: #21705c;
+    --button-hover: #1b6451;
+    --hover: #ffffff12;
+    --tint: #1f3a31;
+    --tint-hover: #28493e;
+    --line: #2b3833;
+    --muted: #9bada5;
+    --track: #26332e;
+    --bar: #4f9a82;
+    --card: #1a2622;
+    --card-line: #2f3d37;
+    --card-edge: #34433c;
+    --under: #16201c;
+    --under-edge: #2b3833;
+    --shadow: #00000080;
+    --scene-dim: #1a262299;
+    --dialog: #1a2622;
+    --backdrop: #000000a6;
+    --field: #111a17;
+    --field-line: #40524a;
+    --danger: #f0a08c;
+    --notice: #2a5548;
+    --again: #46271f;
+    --again-text: #f5b5a4;
+    --hard: #41341a;
+    --hard-text: #efcf8c;
+    --good: #1f4034;
+    --good-text: #a3dcc5;
+    --easy: #22364a;
+    --easy-text: #aecfef;
+  }
 }
 body,
 h1,
@@ -43,7 +111,7 @@ button {
   border-radius: 11px;
 }
 button:hover {
-  background: #183b3010;
+  background: var(--hover);
 }
 button:active {
   transform: translateY(1px);
@@ -65,12 +133,12 @@ svg {
   stroke-linejoin: round;
 }
 .green {
-  background: var(--green);
+  background: var(--button);
   color: white;
   padding: 0 20px;
 }
 .green:hover {
-  background: #0c4539;
+  background: var(--button-hover);
 }
 header {
   border-bottom: 1px solid var(--line);
@@ -118,7 +186,7 @@ nav button {
 .active:hover,
 #play {
   color: var(--green);
-  background: #e0eee5;
+  background: var(--tint);
 }
 #settings {
   padding: 10px;
@@ -163,13 +231,13 @@ p,
 .progress {
   height: 6px;
   border-radius: 6px;
-  background: #e6e8de;
+  background: var(--track);
   margin: 17px 0 26px;
   overflow: hidden;
 }
 .progress div {
   height: 100%;
-  background: #428771;
+  background: var(--bar);
 }
 .card {
   position: relative;
@@ -177,15 +245,17 @@ p,
   flex-direction: column;
   min-height: clamp(355px, 49vh, 490px);
   padding: 20px 24px 0;
-  background: #fffdf6 url(/hills.svg) bottom center/100% var(--hills) no-repeat;
-  border: 1px solid #e5e0d1;
+  background:
+    linear-gradient(var(--scene-dim), var(--scene-dim)) bottom center/100% var(--hills) no-repeat,
+    var(--card) url(/hills.svg) bottom center/100% var(--hills) no-repeat;
+  border: 1px solid var(--card-line);
   border-radius: 25px;
   box-shadow:
-    0 4px 0 -1px #fffdf6,
-    0 5px 0 #deddd2,
-    0 9px 0 -2px white,
-    0 10px 0 -1px #e4e2d9,
-    0 18px 30px -14px #51432825;
+    0 4px 0 -1px var(--card),
+    0 5px 0 var(--card-edge),
+    0 9px 0 -2px var(--under),
+    0 10px 0 -1px var(--under-edge),
+    0 18px 30px -14px var(--shadow);
 }
 .meta {
   font-size: 12px;
@@ -241,7 +311,7 @@ p,
   height: 46px;
 }
 #play:hover {
-  background: #d1e5d9;
+  background: var(--tint-hover);
 }
 .example {
   font-size: 17px;
@@ -275,20 +345,20 @@ kbd {
 .ratings button {
   flex-direction: column;
   gap: 2px;
-  background: #f6dfd6;
-  color: #913a29;
+  background: var(--again);
+  color: var(--again-text);
 }
 .ratings button[data-grade='2'] {
-  background: #f8ebc8;
-  color: #78531a;
+  background: var(--hard);
+  color: var(--hard-text);
 }
 .ratings button[data-grade='3'] {
-  background: #d9eddf;
-  color: #165644;
+  background: var(--good);
+  color: var(--good-text);
 }
 .ratings button[data-grade='4'] {
-  background: #dce9f4;
-  color: #30557e;
+  background: var(--easy);
+  color: var(--easy-text);
 }
 .ratings kbd {
   border-color: currentColor;
@@ -312,13 +382,13 @@ kbd {
 dialog {
   color: inherit;
   width: min(440px, 95%);
-  background: #fffef9;
+  background: var(--dialog);
   border: none;
   border-radius: 20px;
   padding: 24px;
 }
 dialog::backdrop {
-  background: #10271f66;
+  background: var(--backdrop);
 }
 .close {
   font-size: 25px;
@@ -335,10 +405,10 @@ select {
   display: block;
   width: 100%;
   margin-top: 7px;
-  border: 1px solid #d3d9d1;
+  border: 1px solid var(--field-line);
   border-radius: 9px;
   padding: 11px;
-  background: white;
+  background: var(--field);
   font-size: 16px;
   font-weight: 400;
 }
@@ -366,7 +436,7 @@ p {
   font-size: 14px;
 }
 #remove {
-  color: #963f29;
+  color: var(--danger);
 }
 form .green {
   margin-left: auto;
@@ -376,7 +446,7 @@ form .green {
   bottom: 22px;
   left: 50%;
   transform: translateX(-50%);
-  background: #183c32;
+  background: var(--notice);
   color: white;
   padding: 13px 20px;
   border-radius: 12px;
@@ -454,7 +524,7 @@ form .green {
     position: sticky;
     bottom: 0;
     padding: 10px 0;
-    background: #faf9f4;
+    background: var(--page);
   }
   #show,
   .ratings {

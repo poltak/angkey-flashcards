@@ -22,6 +22,8 @@ Press Space to reveal the answer. Use 1 for Again, 2 for Hard, 3 for Good or 4 f
 
 For two buttons, open **Settings → Review buttons** and select **Fail, Pass**. Press 1 for Fail (Again) or 2 for Pass (Good). The setting stays on this device and keeps your existing review schedule.
 
+The app follows the light or dark appearance of the device.
+
 The scheduler uses [FSRS-6](https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm#fsrs-6) with default parameters and a [90% recall target](https://docs.ankiweb.net/deck-options.html#desired-retention). Again schedules a retry in one minute. Hard during learning schedules six minutes. Longer intervals run from the review time in whole days. Each word keeps its own difficulty, stability, last review and due time. The app has no daily limit, interval fuzz or personalized parameter fitting.
 
 To pause a word, open it and select **Hide from reviews**. The card stays in the library and keeps its schedule. Clear the checkbox to bring it back.
