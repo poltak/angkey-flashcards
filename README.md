@@ -58,6 +58,15 @@ wrangler deploy --secrets-file .private/secrets.json
 
 The local and remote databases are separate. Deployment does not copy local words.
 
+### Automatic deployment
+
+Each push to `master` runs `.github/workflows/deploy.yml`. It runs the tests, applies the remote migrations and deploys the Worker. If a step fails, the later steps do not run. The Worker keeps its existing `DECK_KEY` and `AGENT_KEY`, so do the first deployment by hand with the commands above.
+
+The workflow needs two GitHub Actions secrets:
+
+- `CLOUDFLARE_API_TOKEN`: a Cloudflare API token for this account with the **Workers Scripts: Edit** and **D1: Edit** permissions.
+- `CLOUDFLARE_ACCOUNT_ID`: the account ID that `wrangler whoami` shows.
+
 ## Manage words through MCP
 
 Use the Worker's `/mcp` URL with Streamable HTTP. Set the Authorization header to `Bearer ` followed by the key in `.private/agent`. Anyone with this key can read, change and delete cards through MCP. The key does not open the app or its API. Keep the deck key out of agent configuration.
