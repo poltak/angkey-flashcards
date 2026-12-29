@@ -30,7 +30,7 @@ To pause a word, select **Hide** beside it in the library. The card stays in the
 
 ## Local setup
 
-Use Node 22 or newer and Wrangler 4. Run the following once in a fresh checkout. Keep the generated credentials private and backed up. Do not regenerate them for an existing deployment.
+Use Node 22.18 or newer, pnpm and Wrangler 4. Older Node versions cannot run the TypeScript files directly. Run `pnpm install`, then run the following once in a fresh checkout. Keep the generated credentials private and backed up. Do not regenerate them for an existing deployment.
 
 ```sh
 mkdir -m 700 .private
@@ -45,7 +45,15 @@ wrangler d1 migrations apply angkey-flashcards --local
 wrangler dev --local --port 8791
 ```
 
-Open http://127.0.0.1:8791 and use the key in `.private/key`. Run `node --test` for scheduling and card field checks. With the local server running, `node integration.js` checks MCP, access controls, duplicate handling and stale reviews.
+Open http://127.0.0.1:8791 and use the key in `.private/key`. Run `pnpm test` for scheduling and card field checks, `pnpm typecheck` for types and `pnpm lint` for lint rules. With the local server running, `node integration.ts` checks MCP, access controls, duplicate handling and stale reviews.
+
+### Source files
+
+- `client/`: the app, plus the language and schedule rules that the Worker also uses.
+- `service-worker/`: the offline cache.
+- `worker/`: the API and the MCP server.
+
+Wrangler runs `pnpm run build` before it starts or deploys. The build compiles `client/` and `service-worker/` into `public/*.js`. Git ignores those files, so edit the TypeScript instead. The compiler settings and lint rules come from [vibecoding-boilerplate](https://github.com/memexgarden/vibecoding-boilerplate).
 
 ## Cloudflare
 
@@ -60,7 +68,7 @@ The local and remote databases are separate. Deployment does not copy local word
 
 ### Automatic deployment
 
-Each push to `master` runs `.github/workflows/deploy.yml`. It runs the tests, applies the remote migrations and deploys the Worker. If a step fails, the later steps do not run. The Worker keeps its existing `DECK_KEY` and `AGENT_KEY`, so do the first deployment by hand with the commands above.
+Each push to `master` runs `.github/workflows/deploy.yml`. It runs lint, the type check and the tests, applies the remote migrations and deploys the Worker. If a step fails, the later steps do not run. The Worker keeps its existing `DECK_KEY` and `AGENT_KEY`, so do the first deployment by hand with the commands above.
 
 The workflow needs two GitHub Actions secrets:
 
@@ -71,7 +79,7 @@ The workflow needs two GitHub Actions secrets:
 
 Use the Worker's `/mcp` URL with Streamable HTTP. Set the Authorization header to `Bearer ` followed by the key in `.private/agent`. Anyone with this key can read, change and delete cards through MCP. The key does not open the app or its API. Keep the deck key out of agent configuration.
 
-For a local stdio client, run `node /absolute/path/to/mcp-stdio.js`. This uses the local Worker on port 8791. To target a deployment, pass its full HTTPS MCP URL as the next argument. The adapter reads the agent key from the checkout.
+For a local stdio client, run `node /absolute/path/to/mcp-stdio.ts`. This uses the local Worker on port 8791. To target a deployment, pass its full HTTPS MCP URL as the next argument. The adapter reads the agent key from the checkout.
 
 | Tool | Use |
 | --- | --- |

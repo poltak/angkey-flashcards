@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "node"],
+  "jsPlugins": ["@stylistic/eslint-plugin"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "rules": {
+    "curly": ["error", "all"],
+    "@stylistic/lines-between-class-members": [
+      "error",
+      {
+        "enforce": [
+          { "blankLine": "always", "prev": "*", "next": "method" },
+          { "blankLine": "always", "prev": "method", "next": "*" }
+        ]
+      }
+    ],
+    "no-unused-private-class-members": "off",
+    "unicorn/require-module-specifiers": "off",
+    "import/no-cycle": "error",
+    "oxc/no-barrel-file": ["error", { "threshold": 0 }],
+    "node/no-process-env": "error",
+    "no-console": "error",
+    "typescript/no-explicit-any": "error",
+    "import/no-unassigned-import": ["warn", { "allow": ["**/*.css"] }]
+  },
+  "overrides": [
+    {
+      "files": ["mcp-stdio.ts", "integration.ts"],
+      "rules": { "no-console": "off" }
+    }
+  ],
+  "ignorePatterns": ["public/**"]
+}

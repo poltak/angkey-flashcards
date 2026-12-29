@@ -1,19 +1,41 @@
+export interface Memory {
+  s: number
+  d: number
+  last: number
+  learning: boolean
+  due: number
+}
+// A new card has no review history yet.
+export type CardMemory = Memory | { [name in keyof Memory]?: undefined }
+export type Grade = 1 | 2 | 3 | 4
+const isGrade = (value: unknown): value is Grade => ([1, 2, 3, 4] as unknown[]).includes(value)
 // FSRS-6 defaults from github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm
 const w = [
   0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796, 1.4835,
   0.0614, 0.2629, 1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542,
-]
-const initial = (grade) => w[4] - Math.exp(w[5] * (grade - 1)) + 1
-const clamp = (d) => Math.max(1, Math.min(10, d))
+] as const
+const initial = (grade: Grade) => w[4] - Math.exp(w[5] * (grade - 1)) + 1
+const clamp = (d: number) => Math.max(1, Math.min(10, d))
 const day = 86400000
-export function schedule({ memory, grade, now = Date.now() }) {
-  if (![1, 2, 3, 4].includes(grade)) throw Error('Invalid rating')
-  let { s, d, last, learning } = memory
-  if (!s) {
-    s = w[grade - 1]
+export function schedule({
+  memory,
+  grade,
+  now = Date.now(),
+}: {
+  memory: CardMemory
+  grade: unknown
+  now?: number
+}): Memory {
+  if (!isGrade(grade)) {
+    throw Error('Invalid rating')
+  }
+  let s: number, d: number
+  if (!memory.s) {
+    s = w[grade - 1]!
     d = clamp(initial(grade))
   } else {
-    const elapsed = Math.max(0, Math.floor((now - last) / day))
+    ;({ s, d } = memory)
+    const elapsed = Math.max(0, Math.floor((now - memory.last) / day))
     const recall = (1 + ((0.9 ** (-1 / w[20]) - 1) * elapsed) / s) ** -w[20]
     if (!elapsed) {
       const gain = Math.exp(w[17] * (grade - 3 + w[18])) * s ** -w[19]
@@ -29,7 +51,7 @@ export function schedule({ memory, grade, now = Date.now() }) {
   }
   s = Math.max(0.001, Math.min(36500, s))
   // One short learning step. At 90% retention the interval in days equals stability.
-  const minutes = grade === 1 ? 1 : grade === 2 && (!last || learning) ? 6 : 0
+  const minutes = grade === 1 ? 1 : grade === 2 && (!memory.last || memory.learning) ? 6 : 0
   return {
     s,
     d,

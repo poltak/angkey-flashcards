@@ -18,16 +18,21 @@ for await (const line of createInterface({ input: process.stdin })) {
       },
       body: line,
     })
-    if (!response.ok) throw Error('Angkey returned HTTP ' + response.status)
-    if (message.id !== undefined) console.log(JSON.stringify(await response.json()))
+    if (!response.ok) {
+      throw Error('Angkey returned HTTP ' + response.status)
+    }
+    if (message.id !== undefined) {
+      console.log(JSON.stringify(await response.json()))
+    }
   } catch (error) {
-    if (message?.id !== undefined)
+    if (message?.id !== undefined) {
       console.log(
         JSON.stringify({
           jsonrpc: '2.0',
           id: message.id,
-          error: { code: -32603, message: error.message },
+          error: { code: -32603, message: error instanceof Error ? error.message : String(error) },
         }),
       )
+    }
   }
 }

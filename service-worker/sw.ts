@@ -1,3 +1,5 @@
+// The WebWorker library types `self` as a plain worker.
+const worker = self as unknown as ServiceWorkerGlobalScope
 const cacheName = 'angkey-v7'
 const files = [
   '/',
@@ -11,10 +13,10 @@ const files = [
   '/icon-192.png',
   '/icon-512.png',
 ]
-self.addEventListener('install', (event) =>
+worker.addEventListener('install', (event) =>
   event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(files))),
 )
-self.addEventListener('activate', (event) =>
+worker.addEventListener('activate', (event) =>
   event.waitUntil(
     caches
       .keys()
@@ -27,8 +29,13 @@ self.addEventListener('activate', (event) =>
       ),
   ),
 )
-self.addEventListener('fetch', (event) => {
+worker.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url)
-  if (url.origin === location.origin && files.includes(url.pathname))
-    event.respondWith(fetch(event.request).catch(() => caches.match(url.pathname)))
+  if (url.origin === location.origin && files.includes(url.pathname)) {
+    event.respondWith(
+      fetch(event.request).catch(() =>
+        caches.match(url.pathname).then((cached) => cached ?? Response.error()),
+      ),
+    )
+  }
 })

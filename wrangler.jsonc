@@ -1,6 +1,8 @@
 {
   "name": "angkey-flashcards",
-  "main": "worker.js",
+  "main": "worker/worker.ts",
+  // Compiles client/ and service-worker/ into public/ before each dev run and deployment.
+  "build": { "command": "pnpm run build", "watch_dir": ["client", "service-worker"] },
   "compatibility_date": "2026-06-01",
   "workers_dev": true,
   "assets": { "directory": "./public" },

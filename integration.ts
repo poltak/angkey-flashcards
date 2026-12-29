@@ -1,26 +1,47 @@
 // Run against the local Wrangler instance. Delete only the unique card created by this test.
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import type { CardFields } from './client/languages.ts'
+import type { Memory } from './client/schedule.ts'
+type Card = CardFields & { id: string; version: number; memory: Memory }
+interface RpcResult {
+  capabilities: { tools?: object }
+  tools: { name: string }[]
+  content: [{ text: string }]
+  isError?: boolean
+}
+// The fields that the tools return. Each tool fills in only some of them.
+interface ToolResult {
+  error: string
+  total: number
+  words: { id: string }[]
+  status: string
+  meaning: string
+  pinyin: string
+  due: string
+}
 const { DECK_KEY, AGENT_KEY } = JSON.parse(readFileSync('.private/secrets.json', 'utf8'))
 const url = process.argv[2] || 'http://127.0.0.1:8791'
-const api = (path, key, body) =>
+const api = (path: string, key: string, body?: object) =>
   fetch(url + path, {
     method: body ? 'POST' : 'GET',
     headers: { authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    ...(body && { body: JSON.stringify(body) }),
   })
 assert.equal((await api('/api', AGENT_KEY)).status, 401)
 assert.equal((await api('/mcp', DECK_KEY, {})).status, 401)
-const rpc = async (method, params) =>
-  (await (await api('/mcp', AGENT_KEY, { jsonrpc: '2.0', id: 1, method, params })).json()).result
+const rpc = async (method: string, params?: object) => {
+  const response = await api('/mcp', AGENT_KEY, { jsonrpc: '2.0', id: 1, method, params })
+  return ((await response.json()) as { result: RpcResult }).result
+}
 assert.ok((await rpc('initialize', {})).capabilities.tools)
 assert.deepEqual(
   (await rpc('tools/list')).tools.map((tool) => tool.name),
   ['add_word', 'list_words', 'update_word', 'delete_word', 'review_word'],
 )
-const call = async (name, args) => {
+const call = async (name: string, args: object): Promise<ToolResult> => {
   const { content, isError } = await rpc('tools/call', { name, arguments: args })
-  return isError ? { error: content[0].text } : JSON.parse(content[0].text)
+  return JSON.parse(isError ? JSON.stringify({ error: content[0].text }) : content[0].text)
 }
 const term = crypto.randomUUID()
 const params = {
@@ -35,7 +56,8 @@ const params = {
     example_pinyin: 'Nǐ hǎo!',
   },
 }
-const find = async () => (await (await api('/api', DECK_KEY)).json()).find((c) => c.term === term)
+const find = async () =>
+  ((await (await api('/api', DECK_KEY)).json()) as Card[]).find((c) => c.term === term)
 try {
   assert.match((await rpc('tools/call', params)).content[0].text, /Word added/)
   assert.match((await rpc('tools/call', params)).content[0].text, /Already/)
@@ -47,31 +69,35 @@ try {
     /example sentence/,
   )
   const card = await find()
-  for (const [field, value] of Object.entries(params.arguments)) assert.equal(card[field], value)
+  assert.ok(card)
+  for (const [field, value] of Object.entries(params.arguments)) {
+    assert.equal(card[field as keyof Card], value)
+  }
   const edit = { ...card, action: 'edit', han_viet: 'nễ hảo' }
   assert.equal((await api('/api', DECK_KEY, edit)).status, 200)
-  assert.equal((await find()).han_viet, 'nễ hảo')
+  assert.equal((await find())?.han_viet, 'nễ hảo')
   const review = { action: 'review', id: card.id, version: 1, grade: 3 }
   assert.equal((await api('/api', DECK_KEY, review)).status, 200)
   assert.equal((await api('/api', DECK_KEY, review)).status, 409)
-  assert.ok((await find()).memory.due > Date.now())
-  const search = (filter) => call('list_words', { query: term, ...filter })
+  assert.ok(((await find())?.memory.due ?? 0) > Date.now())
+  const search = (filter: object) => call('list_words', { query: term, ...filter })
   const listed = await search({ language: 'zh', status: 'scheduled' })
   assert.equal(listed.total, 1)
-  assert.equal(listed.words[0].id, card.id)
+  assert.equal(listed.words[0]?.id, card.id)
   assert.equal((await search({ language: 'vi' })).total, 0)
   assert.equal((await search({ offset: 1 })).words.length, 0)
   assert.ok((await search({ limit: 0 })).error)
-  const { memory } = await find()
+  const memory = (await find())?.memory
+  assert.ok(memory)
   const hidden = await call('update_word', { id: card.id, meaning: 'hi', hidden: true })
   assert.deepEqual([hidden.status, hidden.meaning, hidden.pinyin], ['hidden', 'hi', 'nǐ hǎo'])
-  assert.deepEqual((await find()).memory, memory)
+  assert.deepEqual((await find())?.memory, memory)
   assert.equal((await search({ status: 'hidden' })).total, 1)
   assert.equal(
     (await call('update_word', { id: card.id, hidden: false, version: 0, memory: '{}' })).status,
     'scheduled',
   )
-  assert.deepEqual((await find()).memory, memory)
+  assert.deepEqual((await find())?.memory, memory)
   assert.match((await call('update_word', { id: card.id, pinyin: '' })).error, /Pinyin/)
   assert.match((await call('review_word', { id: card.id, grade: 5 })).error, /rating/)
   const again = await call('review_word', { id: card.id, grade: 1 })
@@ -84,9 +110,10 @@ try {
   assert.equal(await find(), undefined)
 } finally {
   const card = await find()
-  if (card)
+  if (card) {
     assert.ok(
       (await api('/api', DECK_KEY, { action: 'delete', id: card.id, version: card.version })).ok,
     )
+  }
 }
 console.log('Local D1 and MCP checks passed.')

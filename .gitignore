@@ -10,3 +10,6 @@
 .dev.vars
 .private/
 node_modules/
+
+# Built from client/ and service-worker/
+public/*.js

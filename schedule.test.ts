@@ -1,9 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { schedule } from './public/schedule.js'
+import { schedule, type CardMemory } from './client/schedule.ts'
 const now = 1700000000000,
   day = 86400000
-const rate = (grade, memory = {}, time = now) => schedule({ grade, memory, now: time })
+const rate = (grade: number, memory: CardMemory = {}, time = now) =>
+  schedule({ grade, memory, now: time })
 test('initial learning steps and 90% intervals', () => {
   assert.deepEqual(
     [1, 2, 3, 4].map((g) => rate(g).due - now),
@@ -22,7 +23,11 @@ test('same-day success graduates and a later lapse returns to learning', () => {
 })
 test('recall intervals grow with grade and stale reviews use elapsed time', () => {
   const card = rate(3)
-  const intervals = [2, 3, 4].map((g) => rate(g, card, card.due).due)
-  assert.ok(intervals[0] < intervals[1] && intervals[1] < intervals[2])
+  const [hard, good, easy] = ([2, 3, 4] as const).map((g) => rate(g, card, card.due).due) as [
+    number,
+    number,
+    number,
+  ]
+  assert.ok(hard < good && good < easy)
   assert.ok(rate(3, card, now + 20 * day).s > rate(3, card, card.due).s)
 })

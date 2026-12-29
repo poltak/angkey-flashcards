@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    // Browsers load sw.js as a classic script, so the output must have no exports.
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "WebWorker"],
+    "types": [],
+    "rootDir": ".",
+    "outDir": "../public"
+  },
+  "include": ["*.ts"]
+}

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { clean } from './public/languages.js'
+import { clean } from './client/languages.ts'
 const zh = { language: 'zh', term: '幸福', pinyin: 'xìngfú', meaning: 'happiness' }
 test('each language accepts its own fields', () => {
   assert.equal(clean({ ...zh, language: 'zh-CN', han_viet: ' hạnh phúc ' }).han_viet, 'hạnh phúc')
@@ -24,7 +24,9 @@ test('hidden is a flag that defaults to off', () => {
   assert.equal(clean(zh).hidden, 0)
   assert.equal(clean({ ...zh, hidden: true }).hidden, 1)
   assert.equal(clean({ ...zh, hidden: 1 }).hidden, 1)
-  for (const hidden of ['false', 2, null, []]) assert.throws(() => clean({ ...zh, hidden }))
+  for (const hidden of ['false', 2, null, []]) {
+    assert.throws(() => clean({ ...zh, hidden }))
+  }
 })
 test('text is stored in composed form', () => {
   const card = clean({ ...zh, pinyin: 'xìngfú'.normalize('NFD') })
