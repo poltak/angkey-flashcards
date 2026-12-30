@@ -599,10 +599,13 @@ document.addEventListener('keydown', (e) => {
   ) {
     return
   }
-  const show = find('#show')
-  if (e.code === 'Space' && show) {
-    e.preventDefault()
-    show.click()
+  if (e.code === 'Space') {
+    const target = find('#show') ?? find('.ratings [data-grade="3"]')
+    if (target) {
+      e.preventDefault()
+      target.click()
+    }
+    return
   }
   if (e.key.toLowerCase() === 'z') {
     find('#undo')?.click()

@@ -18,9 +18,9 @@ Chữ Hán, Hán Việt and examples are optional. Pinyin is required, and a Chi
 
 Set **Settings → Show first** to English to recall the word from its meaning. Both directions use the same review schedule. Examples appear with the answer. They can also appear on the front when the word comes first, without the pinyin. For Chinese, the sound button appears with the answer because the sound gives away the pinyin. Available voices depend on the device.
 
-Press Space to reveal the answer. Use 1 for Again, 2 for Hard, 3 for Good or 4 for Easy. Choose Again if you forgot the word. Hard means you recalled it with effort. Select **Undo** or press z to step back through previous answers in the current session.
+Press Space to reveal the answer, then press Space again to choose Good. You can also use 1 for Again, 2 for Hard, 3 for Good or 4 for Easy. Choose Again if you forgot the word. Hard means you recalled it with effort. Select **Undo** or press z to step back through previous answers in the current session.
 
-For two buttons, open **Settings → Review buttons** and select **Fail, Pass**. Press 1 for Fail (Again) or 2 for Pass (Good). Press 4 for Easy, which has no button in this mode. The setting stays on this device and keeps your existing review schedule.
+For two buttons, open **Settings → Review buttons** and select **Fail, Pass**. Press Space after revealing the answer for Pass, or use 1 for Fail (Again) and 2 for Pass (Good). Press 4 for Easy, which has no button in this mode. The setting stays on this device and keeps your existing review schedule.
 
 The app follows the light or dark appearance of the device.
 
