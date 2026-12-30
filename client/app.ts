@@ -524,7 +524,7 @@ function showCard(card: Card) {
     <div class="content">${reverse ? meaning('term') : word('term')}
     ${revealed ? (reverse ? word('answer') : meaning('answer')) : ''}
     ${revealed && origin ? `<div class="origin"><small>${chinese ? 'Hán Việt' : 'Chữ Hán / Nôm'}</small> <span lang="${chinese ? 'vi' : 'zh-Hant'}">${escape(origin)}</span></div>` : ''}
-    ${audible && audio !== 'off' ? '<button id="play" aria-label="Play pronunciation">' + icon('sound') + '</button>' : ''}
+    ${audible && audio !== 'off' ? '<button id="play" aria-label="Play pronunciation" title="Replay audio (R)">' + icon('sound') + '</button>' : ''}
     ${example ? `<div class="example"><span lang="${card.language}">${escape(card.example ?? '')}</span>${revealed && card.example_pinyin ? `<br><small lang="zh-Latn">${escape(card.example_pinyin)}</small>` : ''}</div>` : ''}</div>`
   $('#undo').addEventListener('click', undo)
   $('#edit').addEventListener('click', () => edit(card))
@@ -607,8 +607,13 @@ document.addEventListener('keydown', (e) => {
     }
     return
   }
-  if (e.key.toLowerCase() === 'z') {
+  const pressed = e.key.toLowerCase()
+  if (pressed === 'z') {
     find('#undo')?.click()
+    return
+  }
+  if (pressed === 'r') {
+    find('#play')?.click()
     return
   }
   if (/^[1-4]$/.test(e.key)) {
