@@ -79,7 +79,20 @@ try {
   const review = { action: 'review', id: card.id, version: 1, grade: 3 }
   assert.equal((await api('/api', DECK_KEY, review)).status, 200)
   assert.equal((await api('/api', DECK_KEY, review)).status, 409)
-  assert.ok(((await find())?.memory.due ?? 0) > Date.now())
+  const reviewed = await find()
+  assert.ok((reviewed?.memory.due ?? 0) > Date.now())
+  const badUndo = { action: 'undo', id: card.id, version: reviewed?.version, memory: { s: 0 } }
+  assert.equal((await api('/api', DECK_KEY, badUndo)).status, 400)
+  const undo = { action: 'undo', id: card.id, version: reviewed?.version, memory: {} }
+  assert.equal((await api('/api', DECK_KEY, undo)).status, 200)
+  assert.equal((await api('/api', DECK_KEY, undo)).status, 409)
+  assert.deepEqual((await find())?.memory, {})
+  const reReviewed = await find()
+  assert.equal(
+    (await api('/api', DECK_KEY, { action: 'review', id: card.id, version: reReviewed?.version, grade: 3 }))
+      .status,
+    200,
+  )
   const search = (filter: object) => call('list_words', { query: term, ...filter })
   const listed = await search({ language: 'zh', status: 'scheduled' })
   assert.equal(listed.total, 1)

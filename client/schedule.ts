@@ -11,6 +11,32 @@ export interface Memory {
 export type CardMemory = Memory | { [name in keyof Memory]?: undefined }
 export type Grade = 1 | 2 | 3 | 4
 const isGrade = (value: unknown): value is Grade => ([1, 2, 3, 4] as unknown[]).includes(value)
+const finite = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value)
+export function cleanMemory(value: unknown): CardMemory {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw Error('Invalid memory')
+  }
+  const input = value as Record<string, unknown>
+  if (!Object.keys(input).length) {
+    return {}
+  }
+  const { s, d, last, first, learning, due } = input
+  if (
+    !finite(s) ||
+    s <= 0 ||
+    !finite(d) ||
+    d < 1 ||
+    d > 10 ||
+    !finite(last) ||
+    (first !== undefined && !finite(first)) ||
+    typeof learning !== 'boolean' ||
+    !finite(due)
+  ) {
+    throw Error('Invalid memory')
+  }
+  return { s, d, last, ...(first !== undefined && { first }), learning, due }
+}
 // FSRS-6 defaults from github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm
 const w = [
   0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796, 1.4835,

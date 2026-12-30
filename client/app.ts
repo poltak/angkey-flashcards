@@ -23,7 +23,12 @@ type Change = Target &
     | ({ action: 'add' | 'edit' } & Word & Pick<Card, 'language'>)
     | { action: 'delete' }
     | { action: 'review'; grade: number }
+    | { action: 'undo'; memory: CardMemory }
   )
+interface UndoEntry {
+  id: Card['id']
+  memory: CardMemory
+}
 const find = <T extends HTMLElement>(selector: string, root: ParentNode = document) =>
   root.querySelector<T>(selector)
 function $<T extends HTMLElement>(selector: string, root?: ParentNode) {
@@ -45,6 +50,7 @@ const icons = {
   settings: 'M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z',
   edit: 'M4 16L16 4q1-1 2 0l2 2q1 1 0 2L8 20l-5 1zM14 6l4 4',
   sound: 'M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14',
+  undo: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
 }
 const icon = (name: keyof typeof icons) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name]}"/></svg>`
@@ -106,13 +112,15 @@ let cards: Card[] = key
 cards = cards.map((card) => ({ ...card, language: card.language.split('-')[0] as LanguageCode }))
 const savedSection: string = localStorage.section ?? ''
 let section: LanguageCode = isLanguage(savedSection) ? savedSection : 'vi'
+const history: Record<LanguageCode, UndoEntry[]> = { vi: [], id: [], zh: [] }
 let library = false,
   revealed = false,
   editing: Card | undefined,
   busy = false,
   offline = false,
   timer: number | undefined,
-  lastSpoken: Card['id'] | undefined
+  lastSpoken: Card['id'] | undefined,
+  pinned: Card['id'] | undefined
 const options = ['direction', 'examples', 'audio', 'ratings', 'limit']
 for (const name of options) {
   const el = $<HTMLSelectElement | HTMLInputElement>('#' + name)
@@ -123,6 +131,7 @@ for (const name of options) {
     }
     localStorage[name] = el.value
     revealed = false
+    pinned = undefined
     render()
   })
 }
@@ -266,6 +275,7 @@ async function save(data: Change) {
   }
   busy = true
   try {
+    const previous = data.id !== undefined ? cards.find((c) => c.id === data.id) : undefined
     if (key) {
       await api(data)
     }
@@ -273,7 +283,23 @@ async function save(data: Change) {
     if (data.action === 'review') {
       const { grade } = data
       next = next.map((c) =>
-        c.id === data.id ? { ...c, memory: schedule({ memory: c.memory, grade }) } : c,
+        c.id === data.id
+          ? {
+              ...c,
+              memory: schedule({ memory: c.memory, grade }),
+              ...(c.version !== undefined && { version: c.version + 1 }),
+            }
+          : c,
+      )
+    } else if (data.action === 'undo') {
+      next = next.map((c) =>
+        c.id === data.id
+          ? {
+              ...c,
+              memory: data.memory,
+              ...(c.version !== undefined && { version: c.version + 1 }),
+            }
+          : c,
       )
     } else if (data.action === 'delete') {
       next = next.filter((c) => c.id !== data.id)
@@ -294,7 +320,11 @@ async function save(data: Change) {
       if (action === 'add') {
         next.push({ ...fields, id: crypto.randomUUID(), memory: {} })
       } else {
-        next = next.map((c) => (c.id === id ? { ...c, ...fields } : c))
+        next = next.map((c) =>
+          c.id === id
+            ? { ...c, ...fields, ...(c.version !== undefined && { version: c.version + 1 }) }
+            : c,
+        )
       }
     }
     if (key) {
@@ -305,6 +335,19 @@ async function save(data: Change) {
         offline = true
         notice('Saved. Reconnect to refresh the deck.')
       }
+    }
+    if (data.action === 'review' && previous) {
+      history[previous.language].push({ id: previous.id, memory: { ...previous.memory } })
+      pinned = undefined
+    } else if (data.action === 'undo' && previous) {
+      history[previous.language].pop()
+      pinned = previous.id
+      lastSpoken = undefined
+    } else if (data.action === 'delete' && previous) {
+      history[previous.language] = history[previous.language].filter((e) => e.id !== data.id)
+      pinned = undefined
+    } else {
+      pinned = undefined
     }
     localStorage[key ? 'snapshot' : 'practice'] = JSON.stringify(next)
     cards = next
@@ -319,6 +362,23 @@ async function save(data: Change) {
   } finally {
     busy = false
   }
+}
+async function undo() {
+  if (busy) {
+    return
+  }
+  const stack = history[section]
+  while (stack.length) {
+    const entry = stack.at(-1)!
+    const card = cards.find((c) => c.id === entry.id && c.language === section)
+    if (!card) {
+      stack.pop()
+      continue
+    }
+    await save({ action: 'undo', id: card.id, version: card.version, memory: entry.memory })
+    return
+  }
+  render()
 }
 const inSection = (code = section) => cards.filter((c) => c.language === code)
 const due = (code?: LanguageCode) =>
@@ -377,6 +437,7 @@ for (const code of Object.keys(languages) as LanguageCode[]) {
   button.addEventListener('click', () => {
     section = localStorage.section = code
     revealed = false
+    pinned = undefined
     render()
     refresh()
   })
@@ -411,8 +472,11 @@ function render() {
     list()
   } else {
     const queue = due(),
-      card = queue[0],
+      card = (pinned !== undefined ? queue.find((c) => c.id === pinned) : undefined) ?? queue[0],
       today = new Date().setHours(0, 0, 0, 0)
+    if (card?.id !== pinned) {
+      pinned = undefined
+    }
     const active = words.filter((c) => !c.hidden)
     const done = active.filter(
       (c) => (c.memory.last ?? 0) >= today && (c.memory.due ?? 0) > Date.now(),
@@ -428,8 +492,12 @@ function render() {
         times.push(new Date(today).setDate(new Date(today).getDate() + 1))
       }
       const next = times.toSorted((a, b) => a - b)[0]
+      const undoBar = history[section].length
+        ? `<div class="meta"><span>${languages[section].name}</span><div class="meta-actions"><button id="undo">${icon('undo')}Undo <kbd>Z</kbd></button></div></div>`
+        : ''
       $('.card').innerHTML =
-        `<div class="content"><h2>${next ? 'All caught up' : words.length ? 'All words are hidden' : 'Add your first word'}</h2><p>${next ? 'Next review · ' + when(next) + (waiting ? `<br>New words waiting · ${waiting}` : '') : words.length ? 'Open a word in the library to bring it back.' : 'Save a word and its meaning to start studying.'}</p><button class="green" id="start">＋ Add word</button></div>`
+        `${undoBar}<div class="content"><h2>${next ? 'All caught up' : words.length ? 'All words are hidden' : 'Add your first word'}</h2><p>${next ? 'Next review · ' + when(next) + (waiting ? `<br>New words waiting · ${waiting}` : '') : words.length ? 'Open a word in the library to bring it back.' : 'Save a word and its meaning to start studying.'}</p><button class="green" id="start">＋ Add word</button></div>`
+      find('#undo')?.addEventListener('click', undo)
       $('#start').addEventListener('click', () => edit())
     }
   }
@@ -452,12 +520,13 @@ function showCard(card: Card) {
   const meaning = (style: string) => `<div class="${style}">${escape(card.meaning)}</div>`
   const origin = chinese ? card.han_viet : card.chu_han
   $('.card').innerHTML =
-    `<div class="meta">${languages[card.language].name}<button id="edit" aria-label="Edit word">${icon('edit')}</button></div>
+    `<div class="meta"><span>${languages[card.language].name}</span><div class="meta-actions"><button id="undo" ${history[section].length ? '' : 'disabled'}>${icon('undo')}Undo <kbd>Z</kbd></button><button id="edit" aria-label="Edit word">${icon('edit')}</button></div></div>
     <div class="content">${reverse ? meaning('term') : word('term')}
     ${revealed ? (reverse ? word('answer') : meaning('answer')) : ''}
     ${revealed && origin ? `<div class="origin"><small>${chinese ? 'Hán Việt' : 'Chữ Hán / Nôm'}</small> <span lang="${chinese ? 'vi' : 'zh-Hant'}">${escape(origin)}</span></div>` : ''}
     ${audible && audio !== 'off' ? '<button id="play" aria-label="Play pronunciation">' + icon('sound') + '</button>' : ''}
     ${example ? `<div class="example"><span lang="${card.language}">${escape(card.example ?? '')}</span>${revealed && card.example_pinyin ? `<br><small lang="zh-Latn">${escape(card.example_pinyin)}</small>` : ''}</div>` : ''}</div>`
+  $('#undo').addEventListener('click', undo)
   $('#edit').addEventListener('click', () => edit(card))
   const play = find('#play')
   if (play) {
@@ -514,6 +583,7 @@ for (const page of ['study', 'library']) {
   $('#' + page).addEventListener('click', () => {
     library = page === 'library'
     revealed = false
+    pinned = undefined
     render()
     refresh()
   })
@@ -533,6 +603,10 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'Space' && show) {
     e.preventDefault()
     show.click()
+  }
+  if (e.key.toLowerCase() === 'z') {
+    find('#undo')?.click()
+    return
   }
   if (/^[1-4]$/.test(e.key)) {
     find(`.ratings [data-key="${e.key}"]`)?.click()

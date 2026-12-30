@@ -7,7 +7,7 @@ import {
   type CardFields,
   type Field,
 } from '../client/languages.ts'
-import { schedule, type CardMemory } from '../client/schedule.ts'
+import { cleanMemory, schedule, type CardMemory } from '../client/schedule.ts'
 
 interface Env {
   DB: D1Database
@@ -152,6 +152,11 @@ async function change(db: D1Database, body: Input) {
       return false
     }
     const memory = schedule({ memory: JSON.parse(card.memory), grade })
+    statement = db
+      .prepare('UPDATE cards SET memory=?,version=version+1 WHERE id=? AND version=?')
+      .bind(JSON.stringify(memory), id, version)
+  } else if (action === 'undo') {
+    const memory = cleanMemory(body.memory)
     statement = db
       .prepare('UPDATE cards SET memory=?,version=version+1 WHERE id=? AND version=?')
       .bind(JSON.stringify(memory), id, version)

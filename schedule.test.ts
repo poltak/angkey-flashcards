@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { schedule, studyQueue, type CardMemory } from './client/schedule.ts'
+import { cleanMemory, schedule, studyQueue, type CardMemory } from './client/schedule.ts'
 const now = 1700000000000,
   day = 86400000
 const rate = (grade: number, memory: CardMemory = {}, time = now) =>
@@ -46,4 +46,22 @@ test('the daily limit counts new cards started today and never holds back due re
   assert.deepEqual(ids(Infinity), ['late', 1, 2, 3])
   assert.deepEqual(ids(1, now + day), ['late', 1])
   assert.equal(rate(3, started.memory, now + 2 * day).first, now)
+})
+test('cleanMemory validates empty, current and legacy review memory', () => {
+  assert.deepEqual(cleanMemory({}), {})
+  const full = rate(3)
+  assert.deepEqual(cleanMemory({ ...full, extra: 'ignored' }), full)
+  const { first: _, ...legacy } = full
+  assert.deepEqual(cleanMemory(legacy), legacy)
+  for (const bad of [
+    null,
+    [],
+    { s: 0, d: 5, last: now, learning: false, due: now },
+    { s: 2, d: 11, last: now, learning: false, due: now },
+    { s: 2, d: 5, last: now, first: 'bad', learning: false, due: now },
+    { s: 2, d: 5, last: now, learning: 'no', due: now },
+    { due: now },
+  ]) {
+    assert.throws(() => cleanMemory(bad), /Invalid memory/)
+  }
 })

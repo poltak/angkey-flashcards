@@ -271,6 +271,31 @@ p,
 .meta svg {
   width: 18px;
 }
+.meta-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#undo {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 13px;
+  font-weight: 570;
+  gap: 5px;
+  padding: 0 9px;
+}
+#undo:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#undo:disabled:hover {
+  background: transparent;
+}
+#undo kbd {
+  border-color: currentColor;
+  padding: 1px 5px;
+  margin-left: 2px;
+}
 .content {
   flex: 1;
   display: flex;
